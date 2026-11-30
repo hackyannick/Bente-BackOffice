@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>BenteOffice.Launcher</RootNamespace>
+    <AssemblyName>BenteOffice</AssemblyName>
+    <ApplicationIcon>app_office.ico</ApplicationIcon>
+    <Product>Bente Office</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BenteOffice.Common\BenteOffice.Common.csproj" />
+  </ItemGroup>
+</Project>

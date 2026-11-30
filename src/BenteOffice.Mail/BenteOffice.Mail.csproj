@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>BenteOffice.Mail</RootNamespace>
+    <AssemblyName>BenteMail</AssemblyName>
+    <ApplicationIcon>app_mail.ico</ApplicationIcon>
+    <Product>Bente Mail</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BenteOffice.Common\BenteOffice.Common.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <PackageReference Include="Microsoft.Exchange.WebServices" Version="2.2.0" />
+    <Reference Include="System.Security" />
+    <Reference Include="Microsoft.CSharp" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Update="App.config" CopyToOutputDirectory="Never" />
+  </ItemGroup>
+</Project>

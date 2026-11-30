@@ -1,0 +1,55 @@
+﻿
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "src", "src", "{88E7A0D3-391D-405B-A96E-41A6FD84E958}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BenteOffice.Common", "src\BenteOffice.Common\BenteOffice.Common.csproj", "{475092AB-3C05-4EB7-AF17-F3A0FE3F9381}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BenteOffice.Text", "src\BenteOffice.Text\BenteOffice.Text.csproj", "{4BAF067C-3515-4C86-AF93-D6A7EC4B7720}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BenteOffice.Calc", "src\BenteOffice.Calc\BenteOffice.Calc.csproj", "{70A16B8B-A8ED-4B83-9A32-AF5548563CFF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BenteOffice.Mail", "src\BenteOffice.Mail\BenteOffice.Mail.csproj", "{A953FF08-4E01-40BC-B10C-E84DB0FDDAB8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BenteOffice.Launcher", "src\BenteOffice.Launcher\BenteOffice.Launcher.csproj", "{5D9390BB-30F4-4150-BDAE-F4320611128D}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{475092AB-3C05-4EB7-AF17-F3A0FE3F9381}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{475092AB-3C05-4EB7-AF17-F3A0FE3F9381}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{475092AB-3C05-4EB7-AF17-F3A0FE3F9381}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{475092AB-3C05-4EB7-AF17-F3A0FE3F9381}.Release|Any CPU.Build.0 = Release|Any CPU
+		{4BAF067C-3515-4C86-AF93-D6A7EC4B7720}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4BAF067C-3515-4C86-AF93-D6A7EC4B7720}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4BAF067C-3515-4C86-AF93-D6A7EC4B7720}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4BAF067C-3515-4C86-AF93-D6A7EC4B7720}.Release|Any CPU.Build.0 = Release|Any CPU
+		{70A16B8B-A8ED-4B83-9A32-AF5548563CFF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{70A16B8B-A8ED-4B83-9A32-AF5548563CFF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{70A16B8B-A8ED-4B83-9A32-AF5548563CFF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{70A16B8B-A8ED-4B83-9A32-AF5548563CFF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A953FF08-4E01-40BC-B10C-E84DB0FDDAB8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A953FF08-4E01-40BC-B10C-E84DB0FDDAB8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A953FF08-4E01-40BC-B10C-E84DB0FDDAB8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A953FF08-4E01-40BC-B10C-E84DB0FDDAB8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{5D9390BB-30F4-4150-BDAE-F4320611128D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{5D9390BB-30F4-4150-BDAE-F4320611128D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{5D9390BB-30F4-4150-BDAE-F4320611128D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{5D9390BB-30F4-4150-BDAE-F4320611128D}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{475092AB-3C05-4EB7-AF17-F3A0FE3F9381} = {88E7A0D3-391D-405B-A96E-41A6FD84E958}
+		{4BAF067C-3515-4C86-AF93-D6A7EC4B7720} = {88E7A0D3-391D-405B-A96E-41A6FD84E958}
+		{70A16B8B-A8ED-4B83-9A32-AF5548563CFF} = {88E7A0D3-391D-405B-A96E-41A6FD84E958}
+		{A953FF08-4E01-40BC-B10C-E84DB0FDDAB8} = {88E7A0D3-391D-405B-A96E-41A6FD84E958}
+		{5D9390BB-30F4-4150-BDAE-F4320611128D} = {88E7A0D3-391D-405B-A96E-41A6FD84E958}
+	EndGlobalSection
+EndGlobal

@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>BenteOffice.Text</RootNamespace>
+    <AssemblyName>BenteText</AssemblyName>
+    <Product>Bente Text</Product>
+    <AssemblyTitle>Bente Text</AssemblyTitle>
+    <ApplicationIcon>app_text.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BenteOffice.Common\BenteOffice.Common.csproj" />
+    <PackageReference Include="DocumentFormat.OpenXml" Version="2.20.0" />
+    <Reference Include="WindowsBase" />
+  </ItemGroup>
+</Project>

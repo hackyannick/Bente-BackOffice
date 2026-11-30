@@ -1,0 +1,131 @@
+# Bente Office
+
+Eine Office-Suite im Stil von **Office 2003** für **.NET Framework 4.8** (Windows Forms).
+
+| Programm | Datei | Zweck |
+|---|---|---|
+| **Bente Office** | `BenteOffice.exe` | Startfenster mit allen Programmen und der Farbschema-Auswahl |
+| **Bente Text** | `BenteText.exe` | Textverarbeitung (RTF, TXT, DOCX) |
+| **Bente Tabelle** | `BenteTabelle.exe` | Tabellenkalkulation (XLSX, CSV) mit Formeln und Diagrammen |
+| **Bente Mail** | `BenteMail.exe` | E-Mail, Kalender, Kontakte und Aufgaben für **Microsoft Exchange 2010** |
+
+## Farbschemata
+
+Alle Programme verwenden die typische Office-2003-Optik: Symbolleisten mit Farbverlauf, orange Hervorhebungen und den Navigationsbereich im Mail-Programm.
+Zur Auswahl stehen:
+
+- **Blau** (Standard von Office 2003), **Olivgrün**, **Silber** – die drei Originalfarben
+- **Dunkelgrün**, **Lila**, **Bordeaux**, **Petrol** – zusätzliche Farben
+- **Graphit (dunkel)** – dunkles Schema
+
+Das Schema stellen Sie im Startfenster, unter *Extras → Farbschema* oder in den Optionen ein.
+Es gilt sofort für alle geöffneten Bente-Office-Programme und wird unter `%APPDATA%\BenteOffice\theme.txt` gespeichert.
+
+## Bauen
+
+Voraussetzungen (eine der beiden):
+
+- **Visual Studio 2019 oder 2022** mit der Workload „.NET-Desktopentwicklung“ und dem Zielpaket für .NET Framework 4.8, oder
+- **.NET SDK 6 oder neuer** (das SDK baut auch `net48`-Projekte; die Referenzassemblys kommen per NuGet).
+
+Vorgehen:
+
+1. Öffnen Sie `BenteOffice.sln` in Visual Studio und wählen Sie *Erstellen → Projektmappe erstellen*.
+   Alternativ führen Sie `build.cmd` aus: Das baut alles im Release-Modus und legt einen fertigen Ordner `dist\` an.
+2. Starten Sie `dist\BenteOffice.exe` oder die einzelnen Programme direkt.
+
+Zur Laufzeit wird nur das **.NET Framework 4.8** benötigt. Ab Windows 10 1903 ist es bereits enthalten.
+
+## Bente Mail mit Exchange 2010 einrichten
+
+Bente Mail verbindet sich über die **Exchange Web Services (EWS)**, die Exchange 2010 auf dem Clientzugriffsserver unter `https://<server>/EWS/Exchange.asmx` bereitstellt.
+Ein Outlook-Profil, MAPI oder eine POP3/IMAP-Freigabe ist nicht nötig.
+
+Beim ersten Start erscheint der Dialog **„E-Mail-Konto – Microsoft Exchange Server“**:
+
+| Feld | Hinweis |
+|---|---|
+| E-Mail-Adresse | primäre SMTP-Adresse des Postfachs |
+| Benutzername | `DOMÄNE\benutzer` oder `benutzer@domäne.local`; ist das Feld leer, wird die E-Mail-Adresse verwendet |
+| Kennwort | wird mit der Windows-DPAPI verschlüsselt (nur für Ihr Windows-Konto lesbar) |
+| Windows-Anmeldung | auf Domänen-PCs ohne Kennworteingabe (NTLM/Kerberos) |
+| AutoErmittlung | findet den Server automatisch (Autodiscover); funktioniert das nicht, Haken entfernen und Server eintragen |
+| Server / EWS-URL | z. B. `mail.firma.de`; daraus wird `https://mail.firma.de/EWS/Exchange.asmx` |
+| Exchange-Version | „Automatisch“ probiert Exchange 2010 SP2/SP3, dann SP1, dann RTM |
+| Zertifikatsfehler ignorieren | nur für interne Server mit selbstsigniertem Zertifikat |
+
+Mit **„Kontoeinstellungen testen“** prüfen Sie die Verbindung, bevor Sie speichern.
+
+### Funktionen
+
+**E-Mail**
+
+- Ordnerbaum mit Favoriten, fett gedruckten Ordnern und der Anzahl ungelesener Nachrichten
+- Neuen Ordner anlegen, umbenennen, löschen und leeren
+- Zweizeilige Nachrichtenliste, gruppiert nach „Heute“, „Gestern“, „Letzte Woche“ …; Anordnung nach Datum, Von, Betreff, Wichtigkeit, Kennzeichnung oder Anlagen
+- Lesebereich rechts, unten oder ausgeschaltet
+- HTML-Nachrichten mit eingebetteten Bildern. Externe Bilder werden wie in Office 2003 zunächst blockiert.
+- Anlagen öffnen und speichern; vor ausführbaren Dateien erscheint eine Warnung
+- Neu, Antworten, Allen antworten und Weiterleiten mit HTML-Editor (Schrift, Farben, Listen, Links), Signatur, Anlagen per Dialog oder Drag & Drop, Wichtigkeit sowie Lese- und Übermittlungsbestätigung
+- Namen überprüfen (Strg+K) gegen die globale Adressliste, Adressbuch und automatische Vervollständigung
+- Entwürfe speichern und später fortsetzen
+- Verschieben und Kopieren per Drag & Drop oder Dialog; Kennzeichnung zur Nachverfolgung; gelesen/ungelesen markieren
+- Suchen im aktuellen Ordner über den Exchange-Suchindex
+- Speichern als `.eml`
+- Besprechungsanfragen annehmen, mit Vorbehalt annehmen oder ablehnen
+- Senden/Empfangen (F9) und automatische Abfrage (Intervall einstellbar); Desktop-Benachrichtigung im Infobereich
+
+**Kalender**
+
+- Ansichten Tag, Arbeitswoche, Woche und Monat; Datumsnavigator und mehrere Kalenderordner
+- Termine und Besprechungen mit Teilnehmern (Einladungen werden über Exchange versendet)
+- Terminserien (täglich, wöchentlich, monatlich, jährlich)
+- Erinnerungen mit „Erneut erinnern“; Absagen und Ablehnen
+
+**Kontakte und Aufgaben**
+
+- Kontakte: Telefonliste oder Adresskarten, Buchstabenleiste, Bearbeiten, „Neue Nachricht an Kontakt“
+- Aufgaben: Fälligkeit, Status, Priorität, % erledigt, Erinnerung; schnelles Anlegen und Abhaken
+
+**Extras**
+
+- Abwesenheits-Assistent (intern und extern, optional mit Zeitraum)
+- Optionen: Abfrageintervall, Signatur, Schriftart, Bilder blockieren, Benachrichtigungen
+
+### Tastenkombinationen (Auswahl)
+
+| Taste | Funktion |
+|---|---|
+| Strg+N | Neue Nachricht |
+| Strg+R / Strg+Umschalt+R | Antworten / Allen antworten |
+| Strg+F | Weiterleiten |
+| Strg+Q / Strg+U | Als gelesen / ungelesen markieren |
+| Strg+E | Suchen |
+| F9 | Senden/Empfangen |
+| Strg+1 … 4 | E-Mail, Kalender, Kontakte, Aufgaben |
+| Entf / Umschalt+Entf | Löschen / endgültig löschen |
+| Alt+S (im Nachrichtenfenster) | Senden |
+
+### Fehlersuche
+
+- **Autodiscover schlägt fehl:** AutoErmittlung ausschalten und den Servernamen direkt eintragen.
+- **„Die zugrunde liegende Verbindung wurde geschlossen“ / SSL-Fehler:** Das Serverzertifikat ist dem PC nicht bekannt. Importieren Sie das Zertifikat in die vertrauenswürdigen Stammzertifizierungsstellen oder aktivieren Sie testweise „Zertifikatsfehler ignorieren“.
+- **401 Nicht autorisiert:** Schreiben Sie den Benutzernamen im Format `DOMÄNE\benutzer`.
+- **Protokoll:** Wenn „Verbindungsprotokoll schreiben“ aktiv ist, landet der EWS-Verkehr in `%APPDATA%\BenteOffice\ews-trace.log`. Das Protokoll enthält Nachrichteninhalte, aber keine Kennwörter.
+- Exchange 2010 RTM ohne Service Pack wird unterstützt. `Ordner leeren` nutzt aber erst ab SP1 die schnelle Serverfunktion.
+
+## Projektstruktur
+
+```
+BenteOffice.sln
+src/
+  BenteOffice.Common/    gemeinsame Bibliothek: Farbschemata, Renderer, Symbole, Navigationsbereich, Aufgabenbereich …
+  BenteOffice.Text/      Bente Text
+  BenteOffice.Calc/      Bente Tabelle
+  BenteOffice.Mail/      Bente Mail (Exchange/ = EWS-Zugriff, UI/ = Oberfläche)
+  BenteOffice.Launcher/  Startfenster
+```
+
+Alle Symbole werden zur Laufzeit gezeichnet (`IconFactory`). Es gibt deshalb keine Bilddateien, und auch keine Grafiken oder Markenzeichen von Microsoft.
+
+Einstellungen liegen unter `%APPDATA%\BenteOffice\` (`mail.xml`, `text.xml`, `theme.txt` …).
