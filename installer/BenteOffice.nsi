@@ -14,10 +14,10 @@ SetCompressor /SOLID lzma
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.0.2"
+  !define VERSION "1.0.3"
 !endif
 !define APPNAME     "Bente Office"
-!define PUBLISHER   "Bente"
+!define PUBLISHER   "Hack-DV"
 !define DIST        "..\dist"
 !define REGKEY      "Software\Bente\BenteOffice"
 !define UNINSTKEY   "Software\Microsoft\Windows\CurrentVersion\Uninstall\BenteOffice"
@@ -39,7 +39,7 @@ VIAddVersionKey /LANG=1031 "CompanyName"     "${PUBLISHER}"
 VIAddVersionKey /LANG=1031 "FileDescription" "${APPNAME} Setup"
 VIAddVersionKey /LANG=1031 "FileVersion"     "${VERSION}"
 VIAddVersionKey /LANG=1031 "ProductVersion"  "${VERSION}"
-VIAddVersionKey /LANG=1031 "LegalCopyright"  "${PUBLISHER}"
+VIAddVersionKey /LANG=1031 "LegalCopyright"  "© ${PUBLISHER}"
 
 ; ---------------- Oberfläche ----------------
 !define MUI_ICON   "..\src\BenteOffice.Launcher\app_office.ico"

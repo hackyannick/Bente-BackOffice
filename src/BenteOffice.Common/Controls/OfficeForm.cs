@@ -107,6 +107,7 @@ namespace BenteOffice.Common.Controls
             {
                 Text = description + Environment.NewLine + Environment.NewLine +
                        "Version " + ver.ToString(3) + Environment.NewLine +
+                       "© Hack-DV" + Environment.NewLine +
                        ".NET Framework " + Environment.Version,
                 Location = new Point(16, 84),
                 Size = new Size(390, 100)

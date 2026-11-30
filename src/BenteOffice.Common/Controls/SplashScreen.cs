@@ -299,7 +299,7 @@ namespace BenteOffice.Common.Controls
 
                 int dots = (int)(t * 3) % 4;
                 g.DrawString(_status + new string('.', dots), small, white, 36, H - 38);
-                var copy = "© " + DateTime.Now.Year + " Bente";
+                var copy = "© Hack-DV";
                 var size = g.MeasureString(copy, small);
                 g.DrawString(copy, small, soft, W - size.Width - 16, H - 38);
 
