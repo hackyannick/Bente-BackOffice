@@ -37,6 +37,7 @@ namespace BenteOffice.Mail.UI
         private string _originalHead = "";
         private bool _dirty;
         private bool _sending;
+        private bool _closed;
         private bool _readReceipt, _deliveryReceipt;
         private readonly List<Attachment> _existingAttachments = new List<Attachment>();
         private readonly List<Attachment> _removedAttachments = new List<Attachment>();
@@ -211,6 +212,16 @@ namespace BenteOffice.Mail.UI
                     var props = new PropertySet(BasePropertySet.FirstClassProperties) { RequestedBodyType = BodyType.HTML };
                     return EmailMessage.Bind(client.Service, draftId, props);
                 });
+                if (_closed || IsDisposed)
+                {
+                    // Fenster wurde geschlossen, bevor der Entwurf fertig war
+                    if (mode != ComposeMode.OpenDraft)
+                    {
+                        var id = draft.Id;
+                        var _ = System.Threading.Tasks.Task.Run(() => { try { client.Delete(new[] { id }, true); } catch { } });
+                    }
+                    return;
+                }
                 _draft = draft;
                 _temporaryDraft = _mode != ComposeMode.OpenDraft;
                 _to.Text = Recipients.Format(draft.ToRecipients);
@@ -392,7 +403,11 @@ namespace BenteOffice.Mail.UI
         // Senden / Speichern
         // ------------------------------------------------------------------
 
-        private EmailMessage BuildMessage(List<EmailAddress> to, List<EmailAddress> cc, List<EmailAddress> bcc, string html)
+        /// <summary>
+        /// Überträgt den Inhalt in den Entwurf auf dem Server (legt ihn bei Bedarf an) und lädt neue Anlagen hoch.
+        /// Läuft im Hintergrund; nach Erfolg sind keine Anlagen mehr ausstehend, ein erneuter Versuch dupliziert nichts.
+        /// </summary>
+        private EmailMessage PersistDraft(List<EmailAddress> to, List<EmailAddress> cc, List<EmailAddress> bcc, string html)
         {
             var msg = _draft ?? new EmailMessage(_ctx.Client.Service);
             msg.Subject = _subject.Text;
@@ -403,9 +418,25 @@ namespace BenteOffice.Mail.UI
             msg.Importance = _highImportance.Checked ? Importance.High : _lowImportance.Checked ? Importance.Low : Importance.Normal;
             msg.IsReadReceiptRequested = _readReceipt;
             msg.IsDeliveryReceiptRequested = _deliveryReceipt;
+            if (msg.IsNew)
+            {
+                msg.Save(_ctx.Client.GetFolderId(WellKnownFolderName.Drafts));
+                _draft = msg;
+            }
             foreach (var a in _removedAttachments) msg.Attachments.Remove(a);
-            foreach (var f in _newFiles) msg.Attachments.AddFileAttachment(Path.GetFileName(f), File.ReadAllBytes(f));
+            var files = _newFiles.ToList();
+            foreach (var f in files) msg.Attachments.AddFileAttachment(Path.GetFileName(f), File.ReadAllBytes(f));
+            msg.Update(ConflictResolutionMode.AlwaysOverwrite);
+            _removedAttachments.Clear();
+            foreach (var f in files) _newFiles.Remove(f);
             return msg;
+        }
+
+        private void SyncAttachmentsFromDraft()
+        {
+            _existingAttachments.Clear();
+            if (_draft != null) _existingAttachments.AddRange(_draft.Attachments);
+            RefreshAttachments();
         }
 
         private string BuildHtml()
@@ -433,36 +464,37 @@ namespace BenteOffice.Mail.UI
             UseWaitCursor = true;
             _status.Text = "Nachricht wird gesendet ...";
             var html = BuildHtml();
+            bool wasNew = _draft == null;
+            bool sent = false;
             try
             {
                 await System.Threading.Tasks.Task.Run(() =>
                 {
-                    var msg = BuildMessage(to, cc, bcc, html);
-                    if (msg.IsNew) msg.SendAndSaveCopy(_ctx.Client.GetFolderId(WellKnownFolderName.SentItems));
-                    else
-                    {
-                        msg.Update(ConflictResolutionMode.AlwaysOverwrite);
-                        msg.SendAndSaveCopy(_ctx.Client.GetFolderId(WellKnownFolderName.SentItems));
-                    }
+                    var msg = PersistDraft(to, cc, bcc, html);
+                    msg.SendAndSaveCopy(_ctx.Client.GetFolderId(WellKnownFolderName.SentItems));
                 });
+                sent = true;
                 foreach (var a in to.Concat(cc).Concat(bcc)) _ctx.Nicknames.Add(a);
                 _ctx.Nicknames.Save();
                 _dirty = false;
                 _temporaryDraft = false;
                 _ctx.RaiseFolderChanged(WellKnownFolderName.SentItems);
                 _ctx.RaiseFolderChanged(WellKnownFolderName.Drafts);
-                Close();
             }
             catch (Exception ex)
             {
                 _status.Text = "";
+                // Ein beim Senden angelegter Entwurf wird beim Verwerfen wieder gelöscht
+                if (wasNew && _draft != null) _temporaryDraft = true;
+                SyncAttachmentsFromDraft();
                 Ui.Error(this, "Die Nachricht konnte nicht gesendet werden.", ex);
             }
             finally
             {
                 _sending = false;
-                UseWaitCursor = false;
+                if (!IsDisposed) UseWaitCursor = false;
             }
+            if (sent) Close();
         }
 
         private bool SaveDraft(bool showStatus)
@@ -474,16 +506,9 @@ namespace BenteOffice.Mail.UI
             Cursor = Cursors.WaitCursor;
             try
             {
-                var msg = BuildMessage(to, cc, bcc, html);
-                if (msg.IsNew) msg.Save(_ctx.Client.GetFolderId(WellKnownFolderName.Drafts));
-                else msg.Update(ConflictResolutionMode.AlwaysOverwrite);
-                _draft = msg;
+                PersistDraft(to, cc, bcc, html);
                 _temporaryDraft = false;
-                _newFiles.Clear();
-                _removedAttachments.Clear();
-                _existingAttachments.Clear();
-                _existingAttachments.AddRange(msg.Attachments);
-                RefreshAttachments();
+                SyncAttachmentsFromDraft();
                 _dirty = false;
                 if (showStatus) _status.Text = "Gespeichert um " + DateTime.Now.ToString("HH:mm") + " (Ordner Entwürfe)";
                 _ctx.RaiseFolderChanged(WellKnownFolderName.Drafts);
@@ -491,6 +516,7 @@ namespace BenteOffice.Mail.UI
             }
             catch (Exception ex)
             {
+                SyncAttachmentsFromDraft();
                 Ui.Error(this, "Der Entwurf konnte nicht gespeichert werden.", ex);
                 return false;
             }
@@ -501,13 +527,14 @@ namespace BenteOffice.Mail.UI
         {
             base.OnFormClosing(e);
             if (e.Cancel || _sending) { if (_sending) e.Cancel = true; return; }
+            _closed = true;
             if (_dirty)
             {
                 var r = Ui.YesNoCancel(this, "Möchten Sie die Änderungen speichern?");
-                if (r == DialogResult.Cancel) { e.Cancel = true; return; }
+                if (r == DialogResult.Cancel) { e.Cancel = true; _closed = false; return; }
                 if (r == DialogResult.Yes)
                 {
-                    if (!SaveDraft(false)) e.Cancel = true;
+                    if (!SaveDraft(false)) { e.Cancel = true; _closed = false; }
                     return;
                 }
             }

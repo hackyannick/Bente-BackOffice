@@ -98,6 +98,7 @@ namespace BenteOffice.Mail.UI
         {
             _defaultFont = string.IsNullOrEmpty(font) ? "Arial" : font;
             _defaultSizePt = sizePt <= 0 ? 10 : sizePt;
+            if (_ready && _browser.Document != null && _browser.Document.Body != null) ApplyBodyFont();
         }
 
         private string BuildDocument(string bodyHtml)
@@ -113,10 +114,16 @@ namespace BenteOffice.Mail.UI
             if (!_ready)
             {
                 _ready = true;
+                ApplyBodyFont();
                 _browser.Document.Body.InnerHtml = _pendingHtml;
                 _browser.Document.Body.SetAttribute("contentEditable", "true");
                 _browser.Document.Body.KeyDown += (s, a) => RaiseChanged();
             }
+        }
+
+        private void ApplyBodyFont()
+        {
+            _browser.Document.Body.Style = "font-family:'" + _defaultFont + "',sans-serif;font-size:" + _defaultSizePt + "pt;";
         }
 
         private void RaiseChanged()

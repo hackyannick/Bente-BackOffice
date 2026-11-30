@@ -69,6 +69,15 @@ namespace BenteOffice.Mail.UI
             Controls.Add(menu);
             MainMenuStrip = menu;
 
+            _pane.MeetingResponse += async (s, e) =>
+            {
+                var req = _pane.Current != null ? _pane.Current.Item as Microsoft.Exchange.WebServices.Data.MeetingRequest : null;
+                if (req == null) return;
+                if (!await MeetingResponder.Respond(this, req, e.Value)) return;
+                if (_module != null && _summary != null) _module.RemoveFromList(_summary);
+                _ctx.RaiseFolderChanged(Microsoft.Exchange.WebServices.Data.WellKnownFolderName.Calendar);
+                Close();
+            };
             _pane.MailtoClicked += (s, e) =>
             {
                 var p = MailtoParser.Parse(e.Value);

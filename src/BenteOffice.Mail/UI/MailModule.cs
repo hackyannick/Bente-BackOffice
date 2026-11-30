@@ -57,7 +57,7 @@ namespace BenteOffice.Mail.UI
             _nav.Controls.Add(SectionLabel("Alle E-Mail-Ordner"));
             _nav.Controls.Add(_favorites);
             _nav.Controls.Add(SectionLabel("Favoritenordner"));
-            _tree.AfterSelect += (s, e) => { if (_tree.SelectedFolder != null) OpenFolder(_tree.SelectedFolder); };
+            _tree.AfterSelect += (s, e) => { if (!_tree.IsLoading && _tree.SelectedFolder != null) OpenFolder(_tree.SelectedFolder); };
             _favorites.AfterSelect += (s, e) =>
             {
                 var f = _favorites.SelectedFolder;
@@ -379,6 +379,11 @@ namespace BenteOffice.Mail.UI
         {
             var sel = _list.SelectedItems;
             if (sel.Count != 1) return;
+            if (!(sel[0].Raw is EmailMessage))
+            {
+                Ui.Info(_view.FindForm(), "Auf dieses Element kann nicht geantwortet werden.");
+                return;
+            }
             new ComposeForm(_ctx, mode, sel[0].Id).Show();
         }
 
@@ -537,29 +542,12 @@ namespace BenteOffice.Mail.UI
         {
             var current = _reading.Current;
             var req = current != null ? current.Item as MeetingRequest : null;
+            var summary = _list.SelectedItems.FirstOrDefault();
             if (req == null) return;
-            var choice = MessageBox.Show(_view.FindForm(),
-                "Soll eine Antwort an den Organisator gesendet werden?\n\nJa = Antwort jetzt senden\nNein = Keine Antwort senden (nur im Kalender eintragen)",
-                "Besprechungsanfrage", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Question);
-            if (choice == DialogResult.Cancel) return;
-            bool send = choice == DialogResult.Yes;
-            try
-            {
-                await Ui.RunAsync(_view, () =>
-                {
-                    switch (response)
-                    {
-                        case "accept": req.Accept(send); break;
-                        case "tentative": req.AcceptTentatively(send); break;
-                        default: req.Decline(send); break;
-                    }
-                });
-                // Exchange verschiebt die Anfrage in "Gelöschte Objekte"
-                var m = _list.SelectedItems.FirstOrDefault();
-                if (m != null) _list.RemoveItems(new[] { m });
-                _ctx.RaiseFolderChanged(WellKnownFolderName.Calendar);
-            }
-            catch (Exception ex) { Ui.Error(_view.FindForm(), "Die Antwort konnte nicht gesendet werden.", ex); }
+            if (!await MeetingResponder.Respond(_view.FindForm(), req, response)) return;
+            // Exchange verschiebt die beantwortete Anfrage nach "Gelöschte Objekte"
+            if (summary != null) _list.RemoveItems(new[] { summary });
+            _ctx.RaiseFolderChanged(WellKnownFolderName.Calendar);
         }
 
         private async void OpenItemAttachment(Attachment a)
@@ -568,7 +556,7 @@ namespace BenteOffice.Mail.UI
             if (ia == null) return;
             try
             {
-                await Ui.RunAsync(_view, () => ia.Load(new PropertySet(BasePropertySet.FirstClassProperties) { RequestedBodyType = BodyType.HTML }));
+                await Ui.RunAsync(_view, () => ia.Load(BodyType.HTML));
                 var block = _ctx.Options.BlockExternalImages;
                 var rendered = await Ui.RunAsync(_view, () => MessageRenderer.Render(ia.Item, block));
                 new MessageForm(_ctx, null, null, rendered).Show();
@@ -666,7 +654,12 @@ namespace BenteOffice.Mail.UI
             try
             {
                 await Ui.RunAsync(_view, () => client.DeleteFolder(f.Id));
-                if (_current == f) _current = null;
+                if (_current == f)
+                {
+                    _current = null;
+                    _list.SetItems(new List<MessageSummary>(), false);
+                    _reading.Clear();
+                }
                 RaiseFoldersChanged();
             }
             catch (Exception ex) { Ui.Error(_view.FindForm(), "Der Ordner konnte nicht gelöscht werden.", ex); }
@@ -689,6 +682,34 @@ namespace BenteOffice.Mail.UI
         public MailFolderInfo FindFolder(WellKnownFolderName wk)
         {
             return _root == null ? null : _root.Descendants().FirstOrDefault(f => f.WellKnown == wk);
+        }
+    }
+
+    /// <summary>Beantwortet Besprechungsanfragen (Annehmen / Mit Vorbehalt / Ablehnen) und sendet die Antwort.</summary>
+    public static class MeetingResponder
+    {
+        public static async System.Threading.Tasks.Task<bool> Respond(Form owner, MeetingRequest req, string response)
+        {
+            var verb = response == "accept" ? "Zusage" : response == "tentative" ? "Zusage mit Vorbehalt" : "Absage";
+            if (!Ui.Confirm(owner, "Die " + verb + " wird jetzt an den Organisator gesendet. Fortsetzen?")) return false;
+            try
+            {
+                await Ui.RunAsync(owner, () =>
+                {
+                    switch (response)
+                    {
+                        case "accept": req.Accept(true); break;
+                        case "tentative": req.AcceptTentatively(true); break;
+                        default: req.Decline(true); break;
+                    }
+                });
+                return true;
+            }
+            catch (Exception ex)
+            {
+                Ui.Error(owner, "Die Antwort konnte nicht gesendet werden.", ex);
+                return false;
+            }
         }
     }
 

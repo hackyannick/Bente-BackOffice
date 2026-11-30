@@ -130,7 +130,6 @@ namespace BenteOffice.Mail.Util
             {
                 var path = Path.Combine(dir, SafeFileName(fa.Name));
                 fa.Load(path);
-                try { File.SetAttributes(path, FileAttributes.ReadOnly); } catch { }
                 return path;
             }
             var ia = a as ItemAttachment;

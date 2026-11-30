@@ -203,7 +203,7 @@ namespace BenteOffice.Mail.Exchange
             {
                 ConnectTo(url, progress);
             }
-            catch (Exception) when (fromCache)
+            catch (Exception ex) when (fromCache && !IsAuthError(ex))
             {
                 // zwischengespeicherte URL ungültig geworden – AutoErmittlung erneut ausführen
                 url = Autodiscover(progress);
@@ -236,34 +236,51 @@ namespace BenteOffice.Mail.Exchange
 
         private void ConnectTo(Uri url, Action<string> progress)
         {
-            var candidates = new List<ExchangeVersion>();
-            if (Account.Version != ServerVersionChoice.Auto) candidates.Add(ToEws(Account.Version));
-            else
+            Report(progress, "Anmeldung an " + url.Host + " ...");
+            if (Account.Version != ServerVersionChoice.Auto)
             {
-                if (Account.DetectedVersion != ServerVersionChoice.Auto) candidates.Add(ToEws(Account.DetectedVersion));
-                foreach (var v in new[] { ExchangeVersion.Exchange2010_SP2, ExchangeVersion.Exchange2010_SP1, ExchangeVersion.Exchange2010 })
-                    if (!candidates.Contains(v)) candidates.Add(v);
-            }
-
-            Exception last = null;
-            foreach (var v in candidates)
-            {
-                Report(progress, "Anmeldung an " + url.Host + " ...");
-                var s = CreateService(v, url);
+                var fixedVersion = ToEws(Account.Version);
+                var s = CreateService(fixedVersion, url);
                 try
                 {
                     Folder.Bind(s, WellKnownFolderName.Inbox, PropertySet.IdOnly);
-                    Service = s;
-                    Version = v;
-                    Account.DetectedVersion = FromEws(v);
-                    return;
                 }
                 catch (Exception ex) when (IsVersionError(ex))
                 {
-                    last = ex;
+                    throw new InvalidOperationException("Der Server unterstützt die eingestellte Exchange-Version nicht. Wählen Sie in den Kontoeinstellungen \"Automatisch erkennen\".", ex);
                 }
+                Service = s;
+                Version = fixedVersion;
+                return;
             }
-            throw new InvalidOperationException("Die Exchange-Version des Servers konnte nicht ermittelt werden.", last);
+
+            // Automatisch: mit der kleinsten Version anmelden (versteht jeder Exchange 2010) und die
+            // tatsächliche Serverversion aus der Antwort lesen: 14.0 = RTM, 14.1 = SP1, 14.2/14.3 = SP2/SP3.
+            var probe = CreateService(ExchangeVersion.Exchange2010, url);
+            Folder.Bind(probe, WellKnownFolderName.Inbox, PropertySet.IdOnly);
+            var info = probe.ServerInfo;
+            ExchangeVersion detected = ExchangeVersion.Exchange2010;
+            if (info != null)
+            {
+                if (info.MajorVersion > 14) detected = ExchangeVersion.Exchange2010_SP2;
+                else if (info.MajorVersion == 14 && info.MinorVersion >= 2) detected = ExchangeVersion.Exchange2010_SP2;
+                else if (info.MajorVersion == 14 && info.MinorVersion == 1) detected = ExchangeVersion.Exchange2010_SP1;
+            }
+            Service = detected == ExchangeVersion.Exchange2010 ? probe : CreateService(detected, url);
+            Version = detected;
+            Account.DetectedVersion = FromEws(detected);
+        }
+
+        private static bool IsAuthError(Exception ex)
+        {
+            for (var e = ex; e != null; e = e.InnerException)
+            {
+                var we = e as WebException;
+                var resp = we != null ? we.Response as HttpWebResponse : null;
+                if (resp != null && (resp.StatusCode == HttpStatusCode.Unauthorized || resp.StatusCode == HttpStatusCode.Forbidden)) return true;
+                if (e.Message.Contains("(401)") || e.Message.Contains("(403)")) return true;
+            }
+            return false;
         }
 
         private static void Report(Action<string> p, string text) { if (p != null) p(text); }
@@ -283,9 +300,11 @@ namespace BenteOffice.Mail.Exchange
             var sre = ex as ServiceResponseException;
             if (sre != null && sre.ErrorCode == ServiceError.ErrorInvalidServerVersion) return true;
             if (ex is ServiceVersionException) return true;
+            if (sre != null && sre.ErrorCode == ServiceError.ErrorSchemaValidation) return true;
             var msg = ex.ToString();
             return msg.IndexOf("InvalidServerVersion", StringComparison.OrdinalIgnoreCase) >= 0
-                || msg.IndexOf("RequestServerVersion", StringComparison.OrdinalIgnoreCase) >= 0;
+                || msg.IndexOf("RequestServerVersion", StringComparison.OrdinalIgnoreCase) >= 0
+                || msg.IndexOf("ExchangeVersionType", StringComparison.OrdinalIgnoreCase) >= 0;
         }
 
         private static readonly WellKnownFolderName[] KnownFolders =
@@ -462,7 +481,7 @@ namespace BenteOffice.Mail.Exchange
             {
                 var res = Service.FindItems(id, new ItemView(200) { PropertySet = PropertySet.IdOnly });
                 if (res.Items.Count == 0) break;
-                Service.DeleteItems(res.Items.Select(i => i.Id), DeleteMode.HardDelete, SendCancellationsMode.SendToNone, AffectedTaskOccurrence.AllOccurrences);
+                Check(Service.DeleteItems(res.Items.Select(i => i.Id), DeleteMode.HardDelete, SendCancellationsMode.SendToNone, AffectedTaskOccurrence.AllOccurrences));
                 if (!res.MoreAvailable) break;
             }
             var sub = Service.FindFolders(id, new FolderView(200) { PropertySet = PropertySet.IdOnly });
@@ -556,19 +575,35 @@ namespace BenteOffice.Mail.Exchange
             return item.MimeContent.Content;
         }
 
+        /// <summary>
+        /// Batch-Aufrufe der EWS werfen bei Fehlern einzelner Elemente keine Ausnahme.
+        /// Diese Methode prüft das Ergebnis und meldet Fehler als Ausnahme.
+        /// </summary>
+        private static void Check<T>(ServiceResponseCollection<T> res) where T : ServiceResponse
+        {
+            if (res == null || res.OverallResult != ServiceResult.Error) return;
+            var errors = res.Where(r => r.Result == ServiceResult.Error).ToList();
+            var first = errors.FirstOrDefault();
+            var text = first != null ? first.ErrorMessage + " (" + first.ErrorCode + ")" : "Unbekannter Fehler";
+            if (errors.Count > 1) text = errors.Count + " Elemente konnten nicht verarbeitet werden. Erster Fehler: " + text;
+            throw new InvalidOperationException(text);
+        }
+
         public void SetRead(IEnumerable<MessageSummary> items, bool read)
         {
-            var changed = new List<Item>();
+            var changed = new List<MessageSummary>();
             foreach (var s in items)
             {
                 var msg = s.Raw as EmailMessage;
                 if (msg == null) continue;
                 msg.IsRead = read;
-                changed.Add(msg);
-                s.IsRead = read;
+                if (msg.IsDirty) changed.Add(s);
             }
-            if (changed.Count > 0)
-                Service.UpdateItems(changed, null, ConflictResolutionMode.AutoResolve, MessageDisposition.SaveOnly, null);
+            if (changed.Count == 0) return;
+            var res = Service.UpdateItems(changed.Select(c => c.Raw), null, ConflictResolutionMode.AutoResolve, MessageDisposition.SaveOnly, null);
+            for (int i = 0; i < changed.Count && i < res.Count; i++)
+                if (res[i].Result != ServiceResult.Error) changed[i].IsRead = read;
+            Check(res);
         }
 
         public void MarkAllRead(FolderId folder)
@@ -580,7 +615,7 @@ namespace BenteOffice.Mail.Exchange
                 var msgs = res.Items.OfType<EmailMessage>().ToList();
                 if (msgs.Count == 0) break;
                 foreach (var m in msgs) m.IsRead = true;
-                Service.UpdateItems(msgs, null, ConflictResolutionMode.AutoResolve, MessageDisposition.SaveOnly, null);
+                Check(Service.UpdateItems(msgs, null, ConflictResolutionMode.AutoResolve, MessageDisposition.SaveOnly, null));
                 if (!res.MoreAvailable) break;
             }
         }
@@ -588,7 +623,7 @@ namespace BenteOffice.Mail.Exchange
         /// <summary>Kennzeichnung: 0 = keine, 1 = erledigt, 2 = zur Nachverfolgung.</summary>
         public void SetFlag(IEnumerable<MessageSummary> items, int status)
         {
-            var list = new List<Item>();
+            var list = new List<MessageSummary>();
             foreach (var s in items)
             {
                 var it = s.Raw;
@@ -611,42 +646,57 @@ namespace BenteOffice.Mail.Exchange
                         it.RemoveExtendedProperty(PrFlagIcon);
                     }
                 }
-                s.FlagStatus = status;
-                list.Add(it);
+                // Unveränderte Elemente (z. B. Kennzeichnung löschen ohne Kennzeichnung) nicht senden –
+                // UpdateItems lehnt sonst den ganzen Stapel ab.
+                if (it.IsDirty) list.Add(s);
+                else s.FlagStatus = status;
             }
-            if (list.Count > 0)
-                Service.UpdateItems(list, null, ConflictResolutionMode.AutoResolve, MessageDisposition.SaveOnly, null);
+            if (list.Count == 0) return;
+            var res = Service.UpdateItems(list.Select(x => x.Raw), null, ConflictResolutionMode.AutoResolve, MessageDisposition.SaveOnly, null);
+            for (int i = 0; i < list.Count && i < res.Count; i++)
+                if (res[i].Result != ServiceResult.Error) list[i].FlagStatus = status;
+            Check(res);
         }
 
         public void Delete(IEnumerable<ItemId> ids, bool permanent)
         {
             var list = ids.ToList();
             if (list.Count == 0) return;
-            Service.DeleteItems(list, permanent ? DeleteMode.SoftDelete : DeleteMode.MoveToDeletedItems,
-                SendCancellationsMode.SendToNone, AffectedTaskOccurrence.AllOccurrences);
+            Check(Service.DeleteItems(list, permanent ? DeleteMode.SoftDelete : DeleteMode.MoveToDeletedItems,
+                SendCancellationsMode.SendToNone, AffectedTaskOccurrence.AllOccurrences));
         }
 
         public void Move(IEnumerable<ItemId> ids, FolderId target)
         {
             var list = ids.ToList();
-            if (list.Count > 0) Service.MoveItems(list, target);
+            if (list.Count > 0) Check(Service.MoveItems(list, target));
         }
 
         public void Copy(IEnumerable<ItemId> ids, FolderId target)
         {
             var list = ids.ToList();
-            if (list.Count > 0) Service.CopyItems(list, target);
+            if (list.Count > 0) Check(Service.CopyItems(list, target));
         }
 
-        public List<MessageSummary> FindNewUnread(DateTime sinceUtc)
+        /// <param name="sinceServerTime">Empfangszeit (lokal) der zuletzt gemeldeten Nachricht.</param>
+        public List<MessageSummary> FindNewUnread(DateTime sinceServerTime)
         {
             var filter = new SearchFilter.SearchFilterCollection(LogicalOperator.And,
                 new SearchFilter.IsEqualTo(EmailMessageSchema.IsRead, false),
-                new SearchFilter.IsGreaterThan(ItemSchema.DateTimeReceived, sinceUtc.ToLocalTime()));
+                new SearchFilter.IsGreaterThan(ItemSchema.DateTimeReceived, sinceServerTime));
             var view = new ItemView(20) { PropertySet = ListProps };
             view.OrderBy.Add(ItemSchema.DateTimeReceived, SortDirection.Descending);
             var res = Service.FindItems(GetFolderId(WellKnownFolderName.Inbox), filter, view);
             return res.Items.Select(ToSummary).ToList();
+        }
+
+        /// <summary>Empfangszeit der neuesten Nachricht im Posteingang (Serverzeit, lokal umgerechnet).</summary>
+        public DateTime NewestInboxTime()
+        {
+            var view = new ItemView(1) { PropertySet = new PropertySet(BasePropertySet.IdOnly, ItemSchema.DateTimeReceived) };
+            view.OrderBy.Add(ItemSchema.DateTimeReceived, SortDirection.Descending);
+            var res = Service.FindItems(GetFolderId(WellKnownFolderName.Inbox), view);
+            return res.Items.Count > 0 ? res.Items[0].DateTimeReceived : DateTime.Now.AddMinutes(-1);
         }
 
         // ------------------------------------------------------------------

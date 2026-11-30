@@ -159,9 +159,35 @@ namespace BenteOffice.Mail.UI
 
         private static DateTime Combine(DateTimePicker d, ComboBox t)
         {
-            TimeSpan ts;
-            if (!TimeSpan.TryParse(t.Text.Replace('.', ':'), out ts)) ts = TimeSpan.Zero;
-            return d.Value.Date + ts;
+            return d.Value.Date + ParseTime(t.Text);
+        }
+
+        /// <summary>
+        /// Liest eine Uhrzeit wie "9", "930", "0930", "9:30" oder "9.30".
+        /// (TimeSpan.Parse würde "9" als 9 Tage interpretieren.)
+        /// </summary>
+        public static TimeSpan ParseTime(string text)
+        {
+            var t = (text ?? "").Trim().Replace('.', ':').Replace(',', ':');
+            int h = 0, m = 0;
+            var parts = t.Split(':');
+            if (parts.Length >= 2)
+            {
+                int.TryParse(parts[0], out h);
+                int.TryParse(parts[1], out m);
+            }
+            else
+            {
+                int v;
+                if (int.TryParse(t, out v))
+                {
+                    if (t.Length <= 2) h = v;
+                    else { h = v / 100; m = v % 100; }
+                }
+            }
+            if (h < 0 || h > 23) h = 0;
+            if (m < 0 || m > 59) m = 0;
+            return new TimeSpan(h, m, 0);
         }
 
         private DateTime StartValue { get { return _allDay.Checked ? _startDate.Value.Date : Combine(_startDate, _startTime); } }
@@ -266,6 +292,11 @@ namespace BenteOffice.Mail.UI
 
         private void EditRecurrence()
         {
+            if (_recurrence != null && !RecurrenceDialog.IsSupported(_recurrence))
+            {
+                Ui.Info(this, "Diese Serie (" + _recurrence.GetType().Name + ") wurde mit einem anderen Programm angelegt und kann hier nicht bearbeitet werden. Die übrigen Angaben des Termins können Sie ändern.");
+                return;
+            }
             using (var dlg = new RecurrenceDialog(_recurrence, StartValue, EndValue))
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
@@ -321,7 +352,8 @@ namespace BenteOffice.Mail.UI
                     if (_recurrence != null) _recurrence.StartDate = StartValue.Date;
                     a.Recurrence = _recurrence;
                 }
-                bool meeting = attendees.Count > 0 && _isOrganizer;
+                bool hadAttendees = !isNew && (a.RequiredAttendees.Count + a.OptionalAttendees.Count) > 0;
+                bool meeting = (attendees.Count > 0 || hadAttendees) && _isOrganizer;
                 if (_isOrganizer)
                 {
                     var existing = new HashSet<string>(a.RequiredAttendees.Select(x => x.Address).Concat(a.OptionalAttendees.Select(x => x.Address)), StringComparer.OrdinalIgnoreCase);
@@ -338,7 +370,7 @@ namespace BenteOffice.Mail.UI
                     if (isNew)
                         a.Save(_calendar, meeting ? SendInvitationsMode.SendToAllAndSaveCopy : SendInvitationsMode.SendToNone);
                     else
-                        a.Update(ConflictResolutionMode.AlwaysOverwrite, meeting ? SendInvitationsOrCancellationsMode.SendToAllAndSaveCopy : SendInvitationsOrCancellationsMode.SendToNone);
+                        a.Update(ConflictResolutionMode.AlwaysOverwrite, meeting ? SendInvitationsOrCancellationsMode.SendToChangedAndSaveCopy : SendInvitationsOrCancellationsMode.SendToNone);
                 });
                 foreach (var at in attendees) _ctx.Nicknames.Add(at);
                 _ctx.Nicknames.Save();
@@ -393,6 +425,16 @@ namespace BenteOffice.Mail.UI
         private readonly ComboBox _start = new ComboBox { Width = 70 };
         private readonly ComboBox _end = new ComboBox { Width = 70 };
         private readonly DateTime _startDate;
+        private int _monthDay;
+        private int _yearMonth;
+
+        /// <summary>Nur diese Muster kann der Dialog verlustfrei bearbeiten.</summary>
+        public static bool IsSupported(Recurrence r)
+        {
+            var t = r.GetType();
+            return t == typeof(Recurrence.DailyPattern) || t == typeof(Recurrence.WeeklyPattern) ||
+                   t == typeof(Recurrence.MonthlyPattern) || t == typeof(Recurrence.YearlyPattern);
+        }
 
         public Recurrence Result { get; private set; }
         public TimeSpan StartTime { get; private set; }
@@ -475,8 +517,13 @@ namespace BenteOffice.Mail.UI
                 _interval.Value = Math.Max(1, w.Interval);
                 for (int i = 0; i < 7; i++) _days[i].Checked = w.DaysOfTheWeek.Contains(Weekdays[i]);
             }
-            else if (m != null) { _monthly.Checked = true; _interval.Value = Math.Max(1, m.Interval); }
-            else _yearly.Checked = true;
+            else if (m != null) { _monthly.Checked = true; _interval.Value = Math.Max(1, m.Interval); _monthDay = m.DayOfMonth; }
+            else
+            {
+                _yearly.Checked = true;
+                var y = r as Recurrence.YearlyPattern;
+                if (y != null) { _monthDay = y.DayOfMonth; _yearMonth = (int)y.Month; }
+            }
             if (r.NumberOfOccurrences.HasValue) { _endAfter.Checked = true; _count.Value = Math.Min(999, Math.Max(1, r.NumberOfOccurrences.Value)); }
             else if (r.EndDate.HasValue) { _endBy.Checked = true; _endDate.Value = r.EndDate.Value; }
             else _noEnd.Checked = true;
@@ -484,17 +531,15 @@ namespace BenteOffice.Mail.UI
 
         private void UpdateUi()
         {
-            _intervalUnit.Text = _daily.Checked ? "Tag(e)" : _weekly.Checked ? "Woche(n) am:" : _monthly.Checked ? "Monat(e) am " + _startDate.Day + ". Tag" : "Jahr am " + _startDate.ToString("d. MMMM");
+            _intervalUnit.Text = _daily.Checked ? "Tag(e)" : _weekly.Checked ? "Woche(n) am:" : _monthly.Checked ? "Monat(e) am " + (_monthDay > 0 ? _monthDay : _startDate.Day) + ". Tag" : "Jahr am " + (_monthDay > 0 && _yearMonth > 0 ? new DateTime(2000, _yearMonth, Math.Min(_monthDay, DateTime.DaysInMonth(2000, _yearMonth))) : _startDate).ToString("d. MMMM");
             foreach (var c in _days) c.Visible = _weekly.Checked;
             _interval.Enabled = !_yearly.Checked;
         }
 
         private void Build()
         {
-            TimeSpan ts, te;
-            TimeSpan.TryParse(_start.Text, out ts);
-            TimeSpan.TryParse(_end.Text, out te);
-            StartTime = ts; EndTime = te;
+            StartTime = AppointmentForm.ParseTime(_start.Text);
+            EndTime = AppointmentForm.ParseTime(_end.Text);
             var start = _startDate.Date;
             Recurrence r;
             if (_daily.Checked) r = new Recurrence.DailyPattern(start, (int)_interval.Value);
@@ -504,8 +549,8 @@ namespace BenteOffice.Mail.UI
                 if (days.Length == 0) days = new[] { Weekdays[((int)start.DayOfWeek + 6) % 7] };
                 r = new Recurrence.WeeklyPattern(start, (int)_interval.Value, days);
             }
-            else if (_monthly.Checked) r = new Recurrence.MonthlyPattern(start, (int)_interval.Value, start.Day);
-            else r = new Recurrence.YearlyPattern(start, (Month)start.Month, start.Day);
+            else if (_monthly.Checked) r = new Recurrence.MonthlyPattern(start, (int)_interval.Value, _monthDay > 0 ? _monthDay : start.Day);
+            else r = new Recurrence.YearlyPattern(start, _yearMonth > 0 ? (Month)_yearMonth : (Month)start.Month, _monthDay > 0 ? _monthDay : start.Day);
             if (_endAfter.Checked) r.NumberOfOccurrences = (int)_count.Value;
             else if (_endBy.Checked) r.EndDate = _endDate.Value.Date;
             else r.NeverEnds();

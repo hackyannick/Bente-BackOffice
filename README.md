@@ -129,3 +129,12 @@ src/
 Alle Symbole werden zur Laufzeit gezeichnet (`IconFactory`). Es gibt deshalb keine Bilddateien, und auch keine Grafiken oder Markenzeichen von Microsoft.
 
 Einstellungen liegen unter `%APPDATA%\BenteOffice\` (`mail.xml`, `text.xml`, `theme.txt` …).
+
+## Screenshots
+
+Unter `docs/screenshots/` liegen Aufnahmen aus einem Linux-Testlauf (mono). Unter Windows erscheinen native Steuerelemente und deutsche Datumsangaben.
+
+| | |
+|---|---|
+| ![Mail Dunkelgrün](docs/screenshots/mail-dunkelgruen.png) | ![Kalender Lila](docs/screenshots/kalender-lila.png) |
+| ![Text Lila](docs/screenshots/text-lila.png) | ![Tabelle Bordeaux](docs/screenshots/tabelle-bordeaux.png) |

@@ -38,7 +38,7 @@ namespace BenteOffice.Mail.UI
         private readonly Dictionary<NavigationPage, IModuleView> _modules = new Dictionary<NavigationPage, IModuleView>();
         private IModuleView _active;
         private MailFolderInfo _root;
-        private DateTime _lastNewMailCheck = DateTime.UtcNow;
+        private DateTime _lastNewMailTime = DateTime.Now;
         private bool _connected;
         private bool _polling;
         private ReminderForm _reminderForm;
@@ -324,6 +324,7 @@ namespace BenteOffice.Mail.UI
                 Text = "Posteingang - Bente Mail";
                 _statusConn.Text = "Verbunden mit Microsoft Exchange Server (" + client.Service.Url.Host + ")";
                 _statusConn.Image = null;
+                try { _lastNewMailTime = await System.Threading.Tasks.Task.Run(() => client.NewestInboxTime()); } catch { }
                 await LoadFolders();
                 _mail.SelectWellKnown(WellKnownFolderName.Inbox);
                 _poll.Interval = Math.Max(1, _ctx.Options.PollMinutes) * 60000;
@@ -434,11 +435,11 @@ namespace BenteOffice.Mail.UI
             _polling = true;
             _statusConn.Text = "Senden/Empfangen ...";
             var client = _ctx.Client;
-            var since = _lastNewMailCheck;
+            var since = _lastNewMailTime;
             try
             {
                 var newMail = await System.Threading.Tasks.Task.Run(() => client.FindNewUnread(since));
-                _lastNewMailCheck = DateTime.UtcNow;
+                if (newMail.Count > 0) _lastNewMailTime = newMail.Max(m => m.Received);
                 await RefreshCountsAsync();
                 if (newMail.Count > 0)
                 {

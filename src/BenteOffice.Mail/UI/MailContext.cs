@@ -135,9 +135,12 @@ namespace BenteOffice.Mail.UI
             var result = new List<EmailAddress>();
             foreach (var a in parsed)
             {
-                if (!string.IsNullOrEmpty(a.Address)) { result.Add(a); continue; }
+                bool legacyDn = !string.IsNullOrEmpty(a.Address) && a.Address.StartsWith("/", StringComparison.Ordinal);
+                if (!string.IsNullOrEmpty(a.Address) && !legacyDn) { result.Add(a); continue; }
+                // Exchange-interne X.500-Adressen (/O=...) über das Adressbuch in SMTP umwandeln
+                var query = legacyDn && !string.IsNullOrEmpty(a.Name) ? a.Name : (legacyDn ? "EX:" + a.Address : a.Name);
                 List<EmailAddress> matches;
-                try { matches = client.ResolveNames(a.Name); }
+                try { matches = client.ResolveNames(query); }
                 catch (Exception ex) { Ui.Error(owner, "Der Name \"" + a.Name + "\" konnte nicht überprüft werden.", ex); return null; }
                 if (matches.Count == 1) { result.Add(matches[0]); continue; }
                 if (matches.Count == 0)

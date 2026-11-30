@@ -40,6 +40,7 @@ namespace BenteOffice.Mail.UI
             _folders = new FolderTreeView(f => f.Kind == FolderKind.Contacts) { Dock = DockStyle.Fill };
             _folders.AfterSelect += (s, e) =>
             {
+                if (_folders.IsLoading) return;
                 var f = _folders.SelectedFolder;
                 if (f != null && !f.IsRoot && f.Kind == FolderKind.Contacts) { _folder = f; _header.Text = FolderTreeView.GermanName(f); Load(); }
             };
@@ -546,6 +547,7 @@ namespace BenteOffice.Mail.UI
             _folders = new FolderTreeView(f => f.Kind == FolderKind.Tasks) { Dock = DockStyle.Fill };
             _folders.AfterSelect += (s, e) =>
             {
+                if (_folders.IsLoading) return;
                 var f = _folders.SelectedFolder;
                 if (f != null && !f.IsRoot && f.Kind == FolderKind.Tasks) { _folder = f; _header.Text = FolderTreeView.GermanName(f); Load(); }
             };

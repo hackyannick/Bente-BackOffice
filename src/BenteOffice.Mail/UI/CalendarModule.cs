@@ -48,6 +48,7 @@ namespace BenteOffice.Mail.UI
             };
             _calendars.AfterSelect += (s, e) =>
             {
+                if (_calendars.IsLoading) return;
                 var f = _calendars.SelectedFolder;
                 if (f != null && !f.IsRoot && f.Kind == FolderKind.Calendar) { _folder = f; _folderId = f.Id; _header.Text = FolderTreeView.GermanName(f); Load(); }
             };

@@ -89,7 +89,17 @@ namespace BenteOffice.Mail.UI
             return _filter(f) || f.Descendants().Any(_filter);
         }
 
+        /// <summary>True, während der Baum neu aufgebaut wird (AfterSelect dann ignorieren).</summary>
+        public bool IsLoading { get; private set; }
+
         public void LoadTree(MailFolderInfo root, string selectUniqueId)
+        {
+            IsLoading = true;
+            try { LoadTreeCore(root, selectUniqueId); }
+            finally { IsLoading = false; }
+        }
+
+        private void LoadTreeCore(MailFolderInfo root, string selectUniqueId)
         {
             BeginUpdate();
             Nodes.Clear();
