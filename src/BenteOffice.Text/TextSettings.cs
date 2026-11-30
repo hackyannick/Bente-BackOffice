@@ -36,6 +36,10 @@ namespace BenteOffice.Text
         public bool ShowStandardBar { get { return _store.GetBool("ShowStandardBar", true); } set { _store.SetBool("ShowStandardBar", value); } }
         public bool ShowFormatBar { get { return _store.GetBool("ShowFormatBar", true); } set { _store.SetBool("ShowFormatBar", value); } }
         public bool DetectUrls { get { return _store.GetBool("DetectUrls", true); } set { _store.SetBool("DetectUrls", value); } }
+        public bool SpellAsYouType { get { return _store.GetBool("SpellAsYouType", true); } set { _store.SetBool("SpellAsYouType", value); } }
+        public bool SpellIgnoreUppercase { get { return _store.GetBool("SpellIgnoreUppercase", true); } set { _store.SetBool("SpellIgnoreUppercase", value); } }
+        public bool SpellIgnoreDigits { get { return _store.GetBool("SpellIgnoreDigits", true); } set { _store.SetBool("SpellIgnoreDigits", value); } }
+        public string SpellLanguage { get { return _store.Get("SpellLanguage", "de-DE"); } set { _store.Set("SpellLanguage", value); } }
         public int Zoom { get { return _store.GetInt("Zoom", 100); } set { _store.SetInt("Zoom", value); } }
 
         public int RecentCount

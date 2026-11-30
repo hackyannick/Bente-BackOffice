@@ -77,8 +77,41 @@ namespace BenteOffice.Text
             }
         }
 
+        /// <summary>
+        /// Wird nach jedem Neuzeichnen ausgelöst, um darüber zu zeichnen (z. B. rote Wellenlinien
+        /// der Rechtschreibprüfung). ClipRectangle ist der neu gezeichnete Bereich.
+        /// </summary>
+        public event PaintEventHandler PaintOverlay;
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct UPDATERECT { public int Left, Top, Right, Bottom; }
+
+        [DllImport("user32.dll")]
+        private static extern bool GetUpdateRect(IntPtr hWnd, out UPDATERECT rect, bool erase);
+
         protected override void WndProc(ref Message m)
         {
+            if (m.Msg == 0x000F && PaintOverlay != null) // WM_PAINT
+            {
+                Rectangle clip = ClientRectangle;
+                if (IsWindows)
+                {
+                    UPDATERECT r;
+                    if (GetUpdateRect(Handle, out r, false) && r.Right > r.Left && r.Bottom > r.Top)
+                        clip = Rectangle.FromLTRB(r.Left, r.Top, r.Right, r.Bottom);
+                }
+                base.WndProc(ref m);
+                try
+                {
+                    using (var g = CreateGraphics())
+                    {
+                        g.SetClip(clip);
+                        PaintOverlay(this, new PaintEventArgs(g, clip));
+                    }
+                }
+                catch { }
+                return;
+            }
             if (m.Msg == WM_MOUSEWHEEL && WheelScrolled != null)
             {
                 int delta = (short)((long)m.WParam >> 16 & 0xFFFF);

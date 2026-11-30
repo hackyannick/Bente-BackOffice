@@ -105,7 +105,7 @@ namespace BenteOffice.Mail.UI
         {
             return "<!DOCTYPE html><html><head><meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\"><meta charset=\"utf-8\">" +
                    "<style>body{font-family:'" + _defaultFont + "',sans-serif;font-size:" + _defaultSizePt + "pt;margin:0;padding:6px;min-height:100%;box-sizing:border-box;cursor:text;word-wrap:break-word;} html{height:100%;} p{margin:0;} blockquote{margin:0 0 0 8px;padding-left:8px;border-left:2px solid #1010FF;}</style>" +
-                   "</head><body contenteditable=\"true\">" + bodyHtml + "</body></html>";
+                   "</head><body contenteditable=\"true\" spellcheck=\"true\" lang=\"de\">" + bodyHtml + "</body></html>";
         }
 
         private void OnDocumentCompleted(object sender, WebBrowserDocumentCompletedEventArgs e)

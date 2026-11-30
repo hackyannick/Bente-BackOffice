@@ -12,4 +12,7 @@
     <PackageReference Include="DocumentFormat.OpenXml" Version="2.20.0" />
     <Reference Include="WindowsBase" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\dictionaries\*.*" Link="Woerterbuecher\%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
 </Project>

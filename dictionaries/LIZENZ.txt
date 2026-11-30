@@ -1,0 +1,34 @@
+﻿Wörterbücher für die Rechtschreibprüfung
+=========================================
+
+de_DE, de_AT, de_CH: igerman98 (Hunspell-Format), Version aus dem npm-Paket
+"dictionary-de" 3.0.0 (https://github.com/wooorm/dictionaries).
+Dieselben Wörterbücher verwenden auch LibreOffice und Firefox.
+
+Lizenz (GPL-2.0 oder GPL-3.0):
+
+igerman98 - dictionaries for German language
+Copyright (C) 1999-2016 Björn Jacke <bjoern@j3e.de>.
+
+    This program is free software; you can redistribute it and/or modify
+    it under the terms of the GNU General Public License version 2 or 3 as
+    published by the Free Software Foundation.
+
+    This program is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with this program; if not, write to the Free Software
+    Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
+
+
+
+Der vollständige Lizenztext der GNU General Public License:
+https://www.gnu.org/licenses/old-licenses/gpl-2.0.html
+https://www.gnu.org/licenses/gpl-3.0.html
+
+Die Wörterbücher werden als unveränderte Datendateien mitgeliefert; Bente Office
+lädt sie zur Laufzeit. Eigene Wörter werden getrennt davon in
+%APPDATA%\BenteOffice\benutzer.dic gespeichert.

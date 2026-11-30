@@ -9,7 +9,7 @@ rem ------------------------------------------------------------------
 setlocal
 cd /d "%~dp0.."
 set VERSION=%1
-if "%VERSION%"=="" set VERSION=1.0.1
+if "%VERSION%"=="" set VERSION=1.0.2
 
 dotnet build BenteOffice.sln -c Release -p:Version=%VERSION% -nologo -v q
 if errorlevel 1 goto :error

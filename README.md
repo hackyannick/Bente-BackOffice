@@ -5,7 +5,7 @@ Eine Office-Suite im Stil von **Office 2003** für **.NET Framework 4.8** (Windo
 | Programm | Datei | Zweck |
 |---|---|---|
 | **Bente Office** | `BenteOffice.exe` | Startfenster mit allen Programmen und der Farbschema-Auswahl |
-| **Bente Text** | `BenteText.exe` | Textverarbeitung (RTF, TXT, DOCX) |
+| **Bente Text** | `BenteText.exe` | Textverarbeitung (RTF, TXT, DOCX) mit deutscher Rechtschreibprüfung |
 | **Bente Tabelle** | `BenteTabelle.exe` | Tabellenkalkulation (XLSX, CSV) mit Formeln und Diagrammen |
 | **Bente Mail** | `BenteMail.exe` | E-Mail, Kalender, Kontakte und Aufgaben für **Microsoft Exchange 2010** |
 
@@ -20,6 +20,18 @@ Zur Auswahl stehen:
 
 Das Schema stellen Sie im Startfenster, unter *Extras → Farbschema* oder in den Optionen ein.
 Es gilt sofort für alle geöffneten Bente-Office-Programme und wird unter `%APPDATA%\BenteOffice\theme.txt` gespeichert.
+
+## Rechtschreibprüfung (Bente Text)
+
+- **Während der Eingabe:** Unbekannte Wörter erhalten eine rote Wellenlinie. Ein Rechtsklick darauf zeigt Vorschläge sowie „Alle ignorieren“ und „Zum Wörterbuch hinzufügen“.
+- **Dialog (F7 oder Extras → Rechtschreibung):** Einmal ignorieren, Alle ignorieren, Zum Wörterbuch hinzufügen, Ändern, Alle ändern.
+- **Sprachen:** Deutsch (Deutschland), Deutsch (Österreich), Deutsch (Schweiz) – umschaltbar unter Extras → Sprache.
+- **Statusleiste:** zeigt Sprache und Fehleranzahl. Ein Doppelklick auf die Fehleranzahl springt zum nächsten Fehler.
+- **Eigene Wörter:** werden in `%APPDATA%\BenteOffice\benutzer.dic` gespeichert und lassen sich unter Extras → Rechtschreiboptionen → Benutzerwörterbuch verwalten.
+- **Technik:** Hunspell-Wörterbücher igerman98 (wie in LibreOffice und Firefox, Lizenz GPL 2/3, siehe `dictionaries/LIZENZ.txt`), eingelesen mit der verwalteten Bibliothek WeCantSpell.Hunspell. Es wird keine Internetverbindung benötigt.
+- **Bente Mail:** Im Nachrichtenfenster prüft die in Windows eingebaute Rechtschreibprüfung (Windows 8 und neuer).
+
+Weitere Sprachen: Legen Sie `xx_YY.dic` und `xx_YY.aff` in den Ordner `Woerterbuecher` neben `BenteText.exe`. Englisch (`en_US`, `en_GB`) wird automatisch erkannt.
 
 ## Bauen
 

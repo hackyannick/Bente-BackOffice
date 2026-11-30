@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Printing;
@@ -11,7 +12,9 @@ using BenteOffice.Common;
 using BenteOffice.Common.Controls;
 using BenteOffice.Common.Icons;
 using BenteOffice.Common.Theming;
+using BenteOffice.Common.Spelling;
 using BenteOffice.Text.Dialogs;
+using BenteOffice.Text.Spelling;
 
 namespace BenteOffice.Text
 {
@@ -46,7 +49,9 @@ namespace BenteOffice.Text
         private ToolStripButton _bUndo, _bRedo, _bCut, _bCopy;
         private ToolStripColorButton _fontColor, _highlight;
         private ToolStripMenuItem _miUndo, _miRedo, _miCut, _miCopy, _miRuler, _miStd, _miFmt, _miTaskPane, _miStatus, _miFile;
-        private ToolStripStatusLabel _lblPage, _lblSection, _lblPages, _lblLine, _lblCol, _lblOvr, _lblWords, _lblLang;
+        private ToolStripStatusLabel _lblPage, _lblSection, _lblPages, _lblLine, _lblCol, _lblOvr, _lblWords, _lblLang, _lblSpell;
+        private SpellingController _spelling;
+        private ToolStripMenuItem _miSpellAsYouType, _miLanguage;
 
         public DocumentForm(bool showTaskPane)
         {
@@ -61,6 +66,12 @@ namespace BenteOffice.Text
             _rtb = _view.Editor;
             _rtb.Font = CreateDefaultFont();
             _rtb.DetectUrls = _settings.DetectUrls;
+            SpellChecker.IgnoreUppercase = _settings.SpellIgnoreUppercase;
+            SpellChecker.IgnoreWordsWithDigits = _settings.SpellIgnoreDigits;
+            _spelling = new SpellingController(_rtb) { CheckAsYouType = _settings.SpellAsYouType };
+            _spelling.ErrorsChanged += (s, e) => UpdateSpellStatus();
+            FormClosed += (s, e) => _spelling.Dispose();
+            _rtb.ContextMenuStrip = BuildEditorMenu();
             _ruler = new Ruler(_view) { Visible = _settings.ShowRuler };
 
             var docArea = new Panel { Dock = DockStyle.Fill };
@@ -102,6 +113,7 @@ namespace BenteOffice.Text
 
             BuildTaskPane();
             UpdateTitle();
+            SetSpellLanguage(SpellChecker.FindLanguage(_settings.SpellLanguage), false);
             Shown += (s, e) =>
             {
                 _view.Zoom = Math.Max(10, _settings.Zoom) / 100f;
@@ -220,13 +232,23 @@ namespace BenteOffice.Text
             var table = MenuOf("T&abelle",
                 Item("&Tabelle einfügen...", "table", Keys.None, (s, e) => InsertTable()));
 
+            _miSpellAsYouType = Item("Rechtschreibung während der &Eingabe prüfen", null, Keys.None, (s, e) => ToggleSpellAsYouType());
+            _miLanguage = Item("&Sprache", null, Keys.None, null);
+            _miLanguage.DropDownOpening += (s, e) => FillLanguageMenu();
+            _miLanguage.DropDownItems.Add("(wird geladen)");
             var tools = MenuOf("E&xtras",
+                Item("&Rechtschreibung...", "spell", Keys.F7, (s, e) => ShowSpellingDialog()),
+                _miLanguage,
+                _miSpellAsYouType,
+                Item("Rechtschreib&optionen...", null, Keys.None, (s, e) => ShowSpellingOptions()),
+                Sep(),
                 Item("&Wörter zählen...", null, Keys.None, (s, e) => new WordCountDialog(_rtb, _view.PageCount).ShowDialog(this)),
                 Sep(),
                 ThemeManager.CreateThemeMenu(),
                 Sep(),
                 Item("&Optionen...", "options", Keys.None, (s, e) => OptionsDialog()));
 
+            tools.DropDownOpening += (s, e) => _miSpellAsYouType.Checked = _spelling.CheckAsYouType;
             var help = MenuOf("&?",
                 Item("&Info über Bente Text", "help", Keys.None, (s, e) =>
                 {
@@ -257,6 +279,7 @@ namespace BenteOffice.Text
                 new ToolStripSeparator(),
                 Button("Drucken", "print", (s, e) => PrintDirect()),
                 Button("Seitenansicht", "printpreview", (s, e) => PrintPreview()),
+                Button("Rechtschreibung (F7)", "spell", (s, e) => ShowSpellingDialog()),
                 new ToolStripSeparator(),
                 _bCut, _bCopy,
                 Button("Einfügen", "paste", (s, e) => _rtb.Paste()),
@@ -378,8 +401,15 @@ namespace BenteOffice.Text
             _lblOvr.DoubleClickEnabled = true;
             _lblOvr.DoubleClick += (s, e) => { _rtb.Focus(); SendKeys.Send("{INSERT}"); };
             _lblLang = L("Deutsch (Deutschland)", 0);
+            _lblLang.DoubleClickEnabled = true;
+            _lblLang.DoubleClick += (s, e) => ShowSpellingOptions();
+            _lblSpell = L("", 0);
+            _lblSpell.Image = IconFactory.Get("spell");
+            _lblSpell.DoubleClickEnabled = true;
+            _lblSpell.ToolTipText = "Rechtschreibstatus – Doppelklick springt zum nächsten Fehler";
+            _lblSpell.DoubleClick += (s, e) => GoToNextSpellingError();
             _lblWords = new ToolStripStatusLabel("Wörter: 0") { Spring = true, TextAlign = ContentAlignment.MiddleRight };
-            st.Items.AddRange(new ToolStripItem[] { _lblPage, _lblSection, _lblPages, _lblLine, _lblCol, mak, aend, erw, _lblOvr, _lblLang, _lblWords });
+            st.Items.AddRange(new ToolStripItem[] { _lblPage, _lblSection, _lblPages, _lblLine, _lblCol, mak, aend, erw, _lblOvr, _lblLang, _lblSpell, _lblWords });
             return st;
         }
 
@@ -826,6 +856,137 @@ namespace BenteOffice.Text
             _find.ShowTab(tab, this);
         }
 
+        // ---------------------- Rechtschreibung ----------------------
+
+        private async void SetSpellLanguage(SpellLanguage lang, bool save)
+        {
+            if (lang == null)
+            {
+                _lblLang.Text = "Kein Wörterbuch";
+                _lblSpell.Text = "";
+                return;
+            }
+            _lblLang.Text = lang.DisplayName;
+            _lblSpell.Text = "Wörterbuch wird geladen ...";
+            if (save) { _settings.SpellLanguage = lang.Code; _settings.Save(); }
+            await _spelling.SetLanguageAsync(lang);
+            UpdateSpellStatus();
+        }
+
+        private void UpdateSpellStatus()
+        {
+            if (_lblSpell == null) return;
+            if (!_spelling.IsReady) { _lblSpell.Text = SpellChecker.AvailableLanguages.Count == 0 ? "Kein Wörterbuch" : _lblSpell.Text; return; }
+            if (!_spelling.CheckAsYouType) { _lblSpell.Text = "Prüfung aus"; return; }
+            int n = _spelling.Errors.Count;
+            _lblSpell.Text = n == 0 ? "Keine Fehler" : n == 1 ? "1 Fehler" : n.ToString("N0") + " Fehler";
+        }
+
+        private void FillLanguageMenu()
+        {
+            _miLanguage.DropDownItems.Clear();
+            var langs = SpellChecker.AvailableLanguages;
+            if (langs.Count == 0) { _miLanguage.DropDownItems.Add(new ToolStripMenuItem("(keine Wörterbücher gefunden)") { Enabled = false }); return; }
+            foreach (var l in langs)
+            {
+                var lang = l;
+                var item = new ToolStripMenuItem(l.DisplayName) { Checked = _spelling.Language != null && _spelling.Language.Code == l.Code };
+                item.Click += (s, e) => SetSpellLanguage(lang, true);
+                _miLanguage.DropDownItems.Add(item);
+            }
+        }
+
+        private void ToggleSpellAsYouType()
+        {
+            _spelling.CheckAsYouType = !_spelling.CheckAsYouType;
+            _settings.SpellAsYouType = _spelling.CheckAsYouType;
+            _settings.Save();
+            UpdateSpellStatus();
+        }
+
+        private void ShowSpellingDialog()
+        {
+            if (!_spelling.IsReady)
+            {
+                if (SpellChecker.AvailableLanguages.Count == 0)
+                    Ui.Error(this, "Es wurde kein Wörterbuch gefunden.\n\nErwarteter Ordner: " + SpellChecker.DictionaryFolder);
+                else
+                    Ui.Info(this, "Das Wörterbuch wird noch geladen. Bitte versuchen Sie es gleich noch einmal.");
+                return;
+            }
+            using (var dlg = new SpellingDialog(_rtb, _spelling, _settings)) dlg.ShowDialog(this);
+            _lblLang.Text = _spelling.Language != null ? _spelling.Language.DisplayName : _lblLang.Text;
+            _spelling.Recheck();
+            _rtb.Focus();
+        }
+
+        private void ShowSpellingOptions()
+        {
+            using (var dlg = new SpellingOptionsDialog(_settings, _spelling)) dlg.ShowDialog(this);
+            if (_spelling.Language != null) _lblLang.Text = _spelling.Language.DisplayName;
+            UpdateSpellStatus();
+        }
+
+        private void GoToNextSpellingError()
+        {
+            var next = _spelling.NextError(_rtb.SelectionStart + _rtb.SelectionLength);
+            if (!next.HasValue) { Ui.Info(this, "Es wurden keine Rechtschreibfehler gefunden."); return; }
+            _rtb.Select(next.Value.Start, next.Value.Length);
+            _rtb.Focus();
+        }
+
+        /// <summary>Kontextmenü des Editors: Rechtschreibvorschläge sowie Ausschneiden, Kopieren, Einfügen.</summary>
+        private ContextMenuStrip BuildEditorMenu()
+        {
+            var menu = new ContextMenuStrip();
+            menu.Items.Add("-");
+            menu.Opening += (s, e) =>
+            {
+                menu.Items.Clear();
+                var pt = _rtb.PointToClient(Cursor.Position);
+                int idx = _rtb.GetCharIndexFromPosition(pt);
+                var err = _spelling.CheckAsYouType && _spelling.IsReady ? _spelling.ErrorAt(idx) : null;
+                if (err.HasValue)
+                {
+                    var tok = err.Value;
+                    List<string> suggestions;
+                    Cursor = Cursors.WaitCursor;
+                    try { suggestions = _spelling.Checker.Suggest(tok.Text, 6); }
+                    finally { Cursor = Cursors.Default; }
+                    if (suggestions.Count == 0)
+                        menu.Items.Add(new ToolStripMenuItem("(Keine Rechtschreibvorschläge)") { Enabled = false });
+                    foreach (var sug in suggestions)
+                    {
+                        var replacement = sug;
+                        var item = new ToolStripMenuItem(sug) { Font = new Font(menu.Font, FontStyle.Bold) };
+                        item.Click += (s2, e2) => _spelling.Replace(tok, replacement);
+                        menu.Items.Add(item);
+                    }
+                    menu.Items.Add(new ToolStripSeparator());
+                    menu.Items.Add(Item("&Alle ignorieren", null, Keys.None, (s2, e2) => SpellChecker.IgnoreAll(tok.Text)));
+                    menu.Items.Add(Item("Zum &Wörterbuch hinzufügen", null, Keys.None, (s2, e2) => SpellChecker.AddToUserDictionary(tok.Text)));
+                    menu.Items.Add(Item("&Rechtschreibung...", "spell", Keys.None, (s2, e2) => { _rtb.Select(tok.Start, 0); ShowSpellingDialog(); }));
+                    menu.Items.Add(new ToolStripSeparator());
+                }
+                bool hasSel = _rtb.SelectionLength > 0;
+                var cut = Item("&Ausschneiden", "cut", Keys.None, (s2, e2) => _rtb.Cut()); cut.Enabled = hasSel;
+                var copy = Item("&Kopieren", "copy", Keys.None, (s2, e2) => _rtb.Copy()); copy.Enabled = hasSel;
+                var paste = Item("&Einfügen", "paste", Keys.None, (s2, e2) => _rtb.Paste());
+                try { paste.Enabled = Clipboard.ContainsText() || Clipboard.ContainsImage() || Clipboard.ContainsData(DataFormats.Rtf); } catch { }
+                menu.Items.AddRange(new ToolStripItem[]
+                {
+                    cut, copy, paste, new ToolStripSeparator(),
+                    Item("&Zeichen...", "font", Keys.None, (s2, e2) => FontDialog()),
+                    Item("A&bsatz...", null, Keys.None, (s2, e2) => ParagraphDialog()),
+                    Item("&Nummerierung und Aufzählungszeichen...", "numbering", Keys.None, (s2, e2) => NumberingDialog()),
+                    new ToolStripSeparator(),
+                    Item("&Hyperlink...", "link", Keys.None, (s2, e2) => InsertHyperlink())
+                });
+                e.Cancel = false;
+            };
+            return menu;
+        }
+
         private void OptionsDialog()
         {
             using (var dlg = new OptionsDialog(_settings))
@@ -968,9 +1129,19 @@ namespace BenteOffice.Text
 
         private void LoadPlainText(string path)
         {
+            // Kodierung erkennen: BOM, sonst gültiges UTF-8, sonst Windows-1252 (ANSI)
+            var bytes = File.ReadAllBytes(path);
             string text;
-            using (var reader = new StreamReader(path, Encoding.Default, true))
-                text = reader.ReadToEnd();
+            if (bytes.Length >= 2 && ((bytes[0] == 0xFF && bytes[1] == 0xFE) || (bytes[0] == 0xFE && bytes[1] == 0xFF)) ||
+                bytes.Length >= 3 && bytes[0] == 0xEF && bytes[1] == 0xBB && bytes[2] == 0xBF)
+            {
+                using (var reader = new StreamReader(new MemoryStream(bytes), Encoding.UTF8, true)) text = reader.ReadToEnd();
+            }
+            else
+            {
+                try { text = new UTF8Encoding(false, true).GetString(bytes); }
+                catch (DecoderFallbackException) { text = Encoding.GetEncoding(1252).GetString(bytes); }
+            }
             _rtb.Clear();
             _rtb.Font = CreateDefaultFont();
             _rtb.Text = text.Replace("\r\n", "\n");

@@ -5,7 +5,7 @@
     <Nullable>disable</Nullable>
     <Company>Bente</Company>
     <Product>Bente Office</Product>
-    <Version>1.0.1</Version>
+    <Version>1.0.2</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>
