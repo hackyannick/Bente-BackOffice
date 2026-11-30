@@ -36,6 +36,26 @@ Vorgehen:
 
 Zur Laufzeit wird nur das **.NET Framework 4.8** benötigt. Ab Windows 10 1903 ist es bereits enthalten.
 
+## Installation (Setup)
+
+`BenteOffice-Setup-<Version>.exe` installiert alle Programme nach `C:\Program Files\Bente Office`. Dafür sind Administratorrechte nötig.
+
+- **Komponenten:** Bente Text, Bente Tabelle und Bente Mail lassen sich einzeln auswählen. Optional legt das Setup Desktop-Verknüpfungen an und trägt die Programme unter „Öffnen mit“ ein. Ihre Standardprogramme bleiben dabei unverändert.
+- **Startmenü und Deinstallation:** Das Setup legt einen Startmenü-Ordner und einen Eintrag unter „Apps & Features“ an. Darüber können Sie Bente Office wieder entfernen; persönliche Einstellungen löscht die Deinstallation nur auf Nachfrage.
+- **Voraussetzungen:** Das Setup prüft, ob das .NET Framework 4.8 vorhanden ist, und bietet sonst den Download an.
+- **Stille Installation** (z. B. per Gruppenrichtlinie oder Softwareverteilung): `BenteOffice-Setup-1.0.0.exe /S` (optional `/D=C:\Pfad` als letzter Parameter); stille Deinstallation: `"C:\Program Files\Bente Office\Deinstallieren.exe" /S`.
+
+Das Setup ist nicht digital signiert. Beim ersten Start kann Windows SmartScreen deshalb warnen („Weitere Informationen → Trotzdem ausführen“).
+
+### Setup selbst erstellen
+
+Benötigt wird zusätzlich [NSIS 3](https://nsis.sourceforge.io).
+
+- **Windows:** `installer\build-installer.cmd 1.0.0`
+- **Linux:** `installer/build-installer.sh 1.0.0` (Pakete `dotnet-sdk-8.0` und `nsis`)
+
+Das Ergebnis liegt in `installer\output\`.
+
 ## Bente Mail mit Exchange 2010 einrichten
 
 Bente Mail verbindet sich über die **Exchange Web Services (EWS)**, die Exchange 2010 auf dem Clientzugriffsserver unter `https://<server>/EWS/Exchange.asmx` bereitstellt.

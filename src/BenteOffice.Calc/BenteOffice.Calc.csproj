@@ -5,6 +5,7 @@
     <AssemblyName>BenteTabelle</AssemblyName>
     <Product>Bente Tabelle</Product>
     <AssemblyTitle>Bente Tabelle</AssemblyTitle>
+    <ApplicationIcon>app_calc.ico</ApplicationIcon>
   </PropertyGroup>
   <ItemGroup>
     <ProjectReference Include="..\BenteOffice.Common\BenteOffice.Common.csproj" />

@@ -1,0 +1,36 @@
+﻿Bente Office
+============
+
+Programme
+---------
+  Bente Office   Startfenster mit Farbschema-Auswahl
+  Bente Text     Textverarbeitung (RTF, TXT, DOCX)
+  Bente Tabelle  Tabellenkalkulation (XLSX, CSV)
+  Bente Mail     E-Mail, Kalender, Kontakte und Aufgaben für Microsoft Exchange 2010
+
+Erster Start von Bente Mail
+---------------------------
+Beim ersten Start fragt Bente Mail die Daten Ihres Exchange-Postfachs ab:
+
+  E-Mail-Adresse     z. B. max.mustermann@firma.de
+  Benutzername       DOMÄNE\benutzer  oder  benutzer@domäne.local
+  Kennwort           wird verschlüsselt für Ihr Windows-Konto gespeichert
+  Server             "Automatisch ermitteln" (AutoErmittlung) oder z. B. mail.firma.de
+
+Mit "Kontoeinstellungen testen" prüfen Sie die Verbindung sofort.
+Auf Domänen-PCs kann statt Benutzername/Kennwort die Windows-Anmeldung verwendet werden.
+
+Bei Problemen
+-------------
+  * AutoErmittlung schlägt fehl: Haken entfernen und den Servernamen eintragen.
+  * Zertifikatsfehler (internes, selbstsigniertes Zertifikat): Zertifikat importieren
+    oder "Zertifikatsfehler ignorieren" aktivieren.
+  * "Verbindungsprotokoll schreiben" aktivieren – das Protokoll liegt unter
+    %APPDATA%\BenteOffice\ews-trace.log
+
+Farbschemata
+------------
+Blau, Olivgrün, Silber, Dunkelgrün, Lila, Bordeaux, Petrol und Graphit.
+Einstellbar im Startfenster oder in jedem Programm unter Extras -> Farbschema.
+
+Einstellungen werden unter %APPDATA%\BenteOffice gespeichert.
