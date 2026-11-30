@@ -19,7 +19,10 @@ namespace BenteOffice.Launcher
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             ThemeManager.Initialize();
-            Application.Run(new StartForm());
+            SplashScreen.Start("Bente Office", "app_office");
+            var form = new StartForm();
+            SplashScreen.CloseWhenIdle();
+            Application.Run(form);
         }
     }
 

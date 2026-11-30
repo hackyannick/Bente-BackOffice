@@ -16,7 +16,7 @@ namespace BenteOffice.Mail.UI
     public class ReadingPane : UserControl, IThemeable
     {
         private readonly HeaderPanel _header;
-        private readonly Label _infoBar;
+        private readonly InfoBar _infoBar;
         private readonly FlowLayoutPanel _attachments;
         private readonly FlowLayoutPanel _meetingBar;
         private readonly WebBrowser _browser;
@@ -44,20 +44,7 @@ namespace BenteOffice.Mail.UI
             _browser.Navigating += OnNavigating;
             _browser.NewWindow += (s, e) => e.Cancel = true;
 
-            _infoBar = new Label
-            {
-                Dock = DockStyle.Top,
-                Height = 0,
-                BackColor = Color.FromArgb(255, 255, 225),
-                ForeColor = Color.Black,
-                TextAlign = ContentAlignment.MiddleLeft,
-                Padding = new Padding(22, 0, 0, 0),
-                Image = IconFactory.Get("image"),
-                ImageAlign = ContentAlignment.MiddleLeft,
-                Cursor = Cursors.Hand,
-                BorderStyle = BorderStyle.FixedSingle,
-                Visible = false
-            };
+            _infoBar = new InfoBar { Dock = DockStyle.Top, Visible = false, IconName = "image" };
             _infoBar.Click += (s, e) => ShowImages();
 
             _meetingBar = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 32, Visible = false, Padding = new Padding(4, 3, 4, 3), BackColor = Color.FromArgb(250, 250, 250) };
@@ -118,7 +105,6 @@ namespace BenteOffice.Mail.UI
             _header.Visible = true;
 
             _infoBar.Visible = msg.BlockedImages > 0;
-            _infoBar.Height = msg.BlockedImages > 0 ? 34 : 0;
             _infoBar.Text = "Klicken Sie hier, um Bilder herunterzuladen. Zum Schutz Ihrer Privatsphäre wurde der automatische Download von Bildern in dieser Nachricht verhindert.";
 
             var req = item as MeetingRequest;
@@ -328,6 +314,48 @@ namespace BenteOffice.Mail.UI
             }
 
             private static Color TaskPaneLighten(Color c) { return Common.Controls.TaskPane.Lighten(c, 0.5f); }
+        }
+    }
+
+    /// <summary>Gelbe Hinweisleiste wie in Office 2003 (Symbol links, umbrochener Text, anklickbar).</summary>
+    public class InfoBar : Control
+    {
+        private bool _hover;
+
+        public InfoBar()
+        {
+            SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
+            Cursor = Cursors.Hand;
+            Height = 34;
+        }
+
+        public string IconName { get; set; }
+
+        protected override void OnTextChanged(EventArgs e) { base.OnTextChanged(e); UpdateHeight(); Invalidate(); }
+        protected override void OnResize(EventArgs e) { base.OnResize(e); UpdateHeight(); }
+
+        private const int IconArea = 28;
+
+        private void UpdateHeight()
+        {
+            if (Width <= IconArea + 10) return;
+            var size = TextRenderer.MeasureText(Text ?? "", Font, new Size(Width - IconArea - 8, 1000), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+            var h = Math.Max(26, size.Height + 10);
+            if (Height != h) Height = h;
+        }
+
+        protected override void OnMouseEnter(EventArgs e) { _hover = true; Invalidate(); base.OnMouseEnter(e); }
+        protected override void OnMouseLeave(EventArgs e) { _hover = false; Invalidate(); base.OnMouseLeave(e); }
+
+        protected override void OnPaint(PaintEventArgs e)
+        {
+            var g = e.Graphics;
+            var t = ThemeManager.Current;
+            using (var b = new SolidBrush(_hover ? t.MenuHover : Color.FromArgb(255, 255, 225))) g.FillRectangle(b, ClientRectangle);
+            using (var p = new Pen(_hover ? t.HoverBorder : Color.FromArgb(200, 190, 140))) g.DrawRectangle(p, 0, 0, Width - 1, Height - 1);
+            if (IconName != null) g.DrawImage(IconFactory.Get(IconName), 7, (Height - 16) / 2, 16, 16);
+            TextRenderer.DrawText(g, Text, Font, new Rectangle(IconArea, 5, Width - IconArea - 6, Height - 8), Color.Black,
+                TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix | TextFormatFlags.VerticalCenter);
         }
     }
 

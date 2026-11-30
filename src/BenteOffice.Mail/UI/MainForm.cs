@@ -342,6 +342,7 @@ namespace BenteOffice.Mail.UI
                 _connected = false;
                 _statusConn.Text = "Getrennt";
                 _statusConn.Image = IconFactory.Get("delete");
+                SplashScreen.Close();
                 var r = MessageBox.Show(this,
                     "Die Verbindung zum Exchange-Server konnte nicht hergestellt werden.\n\n" + Flatten(ex) +
                     "\n\nMöchten Sie die Kontoeinstellungen überprüfen?\n(Ja = Einstellungen, Nein = erneut versuchen, Abbrechen = offline bleiben)",

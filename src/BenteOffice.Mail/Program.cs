@@ -2,6 +2,7 @@ using System;
 using System.Threading;
 using System.Windows.Forms;
 using BenteOffice.Common;
+using BenteOffice.Common.Controls;
 using BenteOffice.Common.Theming;
 using BenteOffice.Mail.Exchange;
 using BenteOffice.Mail.UI;
@@ -30,12 +31,14 @@ namespace BenteOffice.Mail
                 }
 
                 ThemeManager.Initialize();
+                SplashScreen.Start("Bente Mail", "app_mail");
                 BrowserEmulation.Enable();
 
                 var store = new SettingsStore("mail");
                 var account = AccountSettings.Load(store);
                 if (!account.IsConfigured)
                 {
+                    SplashScreen.Close();
                     using (var dlg = new AccountDialog(account, true))
                     {
                         if (dlg.ShowDialog() != DialogResult.OK) return;
@@ -47,7 +50,9 @@ namespace BenteOffice.Mail
                 string mailto = null;
                 if (args.Length > 0 && args[0].StartsWith("mailto:", StringComparison.OrdinalIgnoreCase)) mailto = args[0];
 
-                Application.Run(new MainForm(store, account, mailto));
+                var form = new MainForm(store, account, mailto);
+                SplashScreen.CloseWhenIdle();
+                Application.Run(form);
             }
         }
     }

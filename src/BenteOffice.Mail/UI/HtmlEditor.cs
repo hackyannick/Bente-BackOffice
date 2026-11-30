@@ -104,7 +104,7 @@ namespace BenteOffice.Mail.UI
         private string BuildDocument(string bodyHtml)
         {
             return "<!DOCTYPE html><html><head><meta http-equiv=\"X-UA-Compatible\" content=\"IE=edge\"><meta charset=\"utf-8\">" +
-                   "<style>body{font-family:'" + _defaultFont + "',sans-serif;font-size:" + _defaultSizePt + "pt;margin:6px;} p{margin:0;} blockquote{margin:0 0 0 8px;padding-left:8px;border-left:2px solid #1010FF;}</style>" +
+                   "<style>body{font-family:'" + _defaultFont + "',sans-serif;font-size:" + _defaultSizePt + "pt;margin:0;padding:6px;min-height:100%;box-sizing:border-box;cursor:text;word-wrap:break-word;} html{height:100%;} p{margin:0;} blockquote{margin:0 0 0 8px;padding-left:8px;border-left:2px solid #1010FF;}</style>" +
                    "</head><body contenteditable=\"true\">" + bodyHtml + "</body></html>";
         }
 
@@ -117,8 +117,30 @@ namespace BenteOffice.Mail.UI
                 ApplyBodyFont();
                 _browser.Document.Body.InnerHtml = _pendingHtml;
                 _browser.Document.Body.SetAttribute("contentEditable", "true");
-                _browser.Document.Body.KeyDown += (s, a) => RaiseChanged();
+                // ReturnValue = true, sonst verwirft das WebBrowser-Steuerelement den Tastendruck
+                _browser.Document.Body.KeyUp += (s, a) => { a.ReturnValue = true; RaiseChanged(); };
+                // Klicks unterhalb des Textes (außerhalb von <body>) setzen den Cursor ans Textende
+                _browser.Document.MouseDown += (s, a) =>
+                {
+                    a.ReturnValue = true;
+                    var target = _browser.Document.GetElementFromPoint(a.ClientMousePosition);
+                    if (target == null || string.Equals(target.TagName, "HTML", StringComparison.OrdinalIgnoreCase))
+                        BeginInvoke((Action)MoveCaretToEnd);
+                };
             }
+        }
+
+        private void MoveCaretToEnd()
+        {
+            try
+            {
+                dynamic doc = _browser.Document.DomDocument;
+                dynamic range = doc.body.createTextRange();
+                range.collapse(false);
+                range.select();
+            }
+            catch { }
+            FocusEditor();
         }
 
         private void ApplyBodyFont()

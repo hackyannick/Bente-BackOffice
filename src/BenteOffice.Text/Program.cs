@@ -15,7 +15,10 @@ namespace BenteOffice.Text
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             ThemeManager.Initialize();
-            Application.Run(new TextAppContext(args));
+            BenteOffice.Common.Controls.SplashScreen.Start("Bente Text", "app_text");
+            var context = new TextAppContext(args);
+            BenteOffice.Common.Controls.SplashScreen.CloseWhenIdle();
+            Application.Run(context);
         }
     }
 

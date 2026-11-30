@@ -22,6 +22,7 @@ namespace BenteOffice.Calc
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             ThemeManager.Initialize();
+            BenteOffice.Common.Controls.SplashScreen.Start("Bente Tabelle", "app_calc");
             Application.ThreadException += (s, e) => Ui.Error(null, "Ein unerwarteter Fehler ist aufgetreten.", e.Exception);
 
             _context = new CalcContext();
@@ -29,6 +30,7 @@ namespace BenteOffice.Calc
             if (files.Count == 0) OpenWindow(null);
             foreach (var f in files) OpenWindow(f);
             if (_context.Windows.Count == 0) OpenWindow(null);
+            BenteOffice.Common.Controls.SplashScreen.CloseWhenIdle();
             Application.Run(_context);
         }
 

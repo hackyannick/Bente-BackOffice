@@ -10,7 +10,7 @@ namespace BenteOffice.Common.Icons
     /// Zeichnet alle Programmsymbole zur Laufzeit (keine Bilddateien nötig).
     /// Die Symbole werden in einem 16×16-Raster entworfen und beliebig skaliert.
     /// </summary>
-    public static class IconFactory
+    public static partial class IconFactory
     {
         private static readonly Dictionary<string, Bitmap> Cache = new Dictionary<string, Bitmap>();
 
@@ -28,7 +28,7 @@ namespace BenteOffice.Common.Icons
                     g.PixelOffsetMode = PixelOffsetMode.HighQuality;
                     g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
                     g.ScaleTransform(size / 16f, size / 16f);
-                    try { Draw(g, name); } catch { }
+                    try { if (!DrawOffice(g, name)) Draw(g, name); } catch { }
                 }
                 Cache[key] = bmp;
                 return bmp;

@@ -8,6 +8,7 @@ namespace BenteOffice.Common
     {
         public static void Error(IWin32Window owner, string message, Exception ex = null)
         {
+            Controls.SplashScreen.Close();
             var text = message;
             if (ex != null)
             {
@@ -21,16 +22,19 @@ namespace BenteOffice.Common
 
         public static void Info(IWin32Window owner, string message)
         {
+            Controls.SplashScreen.Close();
             MessageBox.Show(owner, message, Application.ProductName, MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         public static bool Confirm(IWin32Window owner, string message)
         {
+            Controls.SplashScreen.Close();
             return MessageBox.Show(owner, message, Application.ProductName, MessageBoxButtons.YesNo, MessageBoxIcon.Question) == DialogResult.Yes;
         }
 
         public static DialogResult YesNoCancel(IWin32Window owner, string message)
         {
+            Controls.SplashScreen.Close();
             return MessageBox.Show(owner, message, Application.ProductName, MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning);
         }
 
