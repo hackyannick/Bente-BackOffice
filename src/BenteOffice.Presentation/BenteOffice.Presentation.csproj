@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>BenteOffice.Presentation</RootNamespace>
+    <AssemblyName>BentePraesentation</AssemblyName>
+    <Product>Bente Präsentation</Product>
+    <AssemblyTitle>Bente Präsentation</AssemblyTitle>
+    <ApplicationIcon>app_present.ico</ApplicationIcon>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\BenteOffice.Common\BenteOffice.Common.csproj" />
+    <PackageReference Include="DocumentFormat.OpenXml" Version="2.20.0" />
+    <Reference Include="WindowsBase" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Xml" />
+    <Reference Include="System.Xml.Linq" />
+  </ItemGroup>
+</Project>
