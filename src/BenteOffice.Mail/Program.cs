@@ -36,10 +36,11 @@ namespace BenteOffice.Mail
 
                 var store = new SettingsStore("mail");
                 var account = AccountSettings.Load(store);
+                PreAuth.Load(store);
                 if (!account.IsConfigured)
                 {
                     SplashScreen.Close();
-                    using (var dlg = new AccountDialog(account, true))
+                    using (var dlg = new AccountDialog(account, true, store))
                     {
                         if (dlg.ShowDialog() != DialogResult.OK) return;
                         account = dlg.Account;

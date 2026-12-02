@@ -106,6 +106,24 @@ Function .onInit
   ${EndIf}
 FunctionEnd
 
+; Der integrierte Browser (Portal-Anmeldung) benötigt die Microsoft Edge WebView2-Runtime
+!define WV2KEY "Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}"
+Function CheckWebView2
+  ReadRegStr $0 HKLM "SOFTWARE\WOW6432Node\${WV2KEY}" "pv"
+  ${If} $0 == ""
+    ReadRegStr $0 HKLM "SOFTWARE\${WV2KEY}" "pv"
+  ${EndIf}
+  ${If} $0 == ""
+    ReadRegStr $0 HKCU "Software\${WV2KEY}" "pv"
+  ${EndIf}
+  ${If} $0 == ""
+  ${OrIf} $0 == "0.0.0.0"
+    MessageBox MB_YESNO|MB_ICONINFORMATION "Hinweis: Die „Microsoft Edge WebView2-Runtime“ wurde nicht gefunden.$\r$\n$\r$\nSie wird nur für den integrierten Browser von Bente Mail (Anmeldung an einem Webportal) benötigt. Alle anderen Funktionen arbeiten auch ohne.$\r$\n$\r$\nDownload-Seite jetzt öffnen?" /SD IDNO IDNO wv2done
+      ExecShell "open" "https://go.microsoft.com/fwlink/p/?LinkId=2124703"
+    wv2done:
+  ${EndIf}
+FunctionEnd
+
 Function un.onInit
   ${If} ${RunningX64}
     SetRegView 64
@@ -179,6 +197,7 @@ SectionEnd
 Section "Bente Mail (Exchange 2010)" SecMail
   SetOutPath "$INSTDIR\Mail"
   File /r "${DIST}\Mail\*.*"
+  Call CheckWebView2
   !insertmacro MUI_STARTMENU_WRITE_BEGIN App
     CreateShortcut "$SMPROGRAMS\$StartMenuFolder\Bente Mail.lnk" "$INSTDIR\Mail\BenteMail.exe" "" "$INSTDIR\Mail\BenteMail.exe" 0
   !insertmacro MUI_STARTMENU_WRITE_END

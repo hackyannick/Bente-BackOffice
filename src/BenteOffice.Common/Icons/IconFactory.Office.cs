@@ -346,6 +346,53 @@ namespace BenteOffice.Common.Icons
                         Shape(g, pages, Color.White, Color.FromArgb(215, 215, 225), Color.FromArgb(120, 120, 135));
                     Person(g, 3.4f, 2.6f, Color.FromArgb(255, 240, 200), 0.62f);
                     return true;
+                case "browser":
+                    using (var globe = new GraphicsPath())
+                    {
+                        globe.AddEllipse(1, 1, 14, 14);
+                        using (var pb = new PathGradientBrush(globe) { CenterPoint = new PointF(5.5f, 5), CenterColor = Color.FromArgb(170, 220, 255), SurroundColors = new[] { Color.FromArgb(25, 90, 190) } })
+                            g.FillPath(pb, globe);
+                        using (var land = new SolidBrush(Color.FromArgb(200, 70, 170, 70)))
+                        {
+                            g.FillPolygon(land, new[] { new PointF(3, 5), new PointF(6.5f, 3.5f), new PointF(8, 6), new PointF(6, 8.5f), new PointF(3.5f, 8) });
+                            g.FillPolygon(land, new[] { new PointF(8.5f, 9), new PointF(12.5f, 8), new PointF(13, 11.5f), new PointF(10, 13.5f) });
+                        }
+                        using (var pen = new Pen(Color.FromArgb(150, 255, 255, 255), 0.7f))
+                        {
+                            g.DrawEllipse(pen, 4.5f, 1.2f, 7, 13.6f);
+                            g.DrawLine(pen, 1.5f, 8, 14.5f, 8);
+                            g.DrawLine(pen, 2.5f, 4.5f, 13.5f, 4.5f);
+                            g.DrawLine(pen, 2.5f, 11.5f, 13.5f, 11.5f);
+                        }
+                        using (var pen = new Pen(Color.FromArgb(15, 50, 120), 0.9f)) g.DrawPath(pen, globe);
+                    }
+                    return true;
+                case "back":
+                case "forwardnav":
+                    using (var circle = new GraphicsPath())
+                    {
+                        circle.AddEllipse(1, 1, 14, 14);
+                        using (var pb = new PathGradientBrush(circle) { CenterPoint = new PointF(6, 5), CenterColor = Color.FromArgb(150, 230, 140), SurroundColors = new[] { Color.FromArgb(30, 130, 40) } })
+                            g.FillPath(pb, circle);
+                        using (var pen = new Pen(Color.FromArgb(20, 90, 25), 0.9f)) g.DrawPath(pen, circle);
+                    }
+                    {
+                        bool backDir = name == "back";
+                        var pts = backDir
+                            ? new[] { new PointF(3.5f, 8), new PointF(8, 3.8f), new PointF(8, 6.3f), new PointF(12.5f, 6.3f), new PointF(12.5f, 9.7f), new PointF(8, 9.7f), new PointF(8, 12.2f) }
+                            : new[] { new PointF(12.5f, 8), new PointF(8, 3.8f), new PointF(8, 6.3f), new PointF(3.5f, 6.3f), new PointF(3.5f, 9.7f), new PointF(8, 9.7f), new PointF(8, 12.2f) };
+                        g.FillPolygon(Brushes.White, pts);
+                    }
+                    return true;
+                case "home":
+                    using (var roof = Poly(0.8f, 8, 8, 1.2f, 15.2f, 8))
+                        Shape(g, roof, Color.FromArgb(240, 110, 90), Color.FromArgb(170, 40, 30), Color.FromArgb(110, 25, 15));
+                    using (var wall = RoundRect(3, 7.5f, 10, 7.5f, 0.4f))
+                        Shape(g, wall, Color.FromArgb(255, 250, 235), Color.FromArgb(220, 205, 170), Color.FromArgb(120, 100, 60));
+                    using (var door = RoundRect(6.8f, 10, 2.6f, 5, 0.3f))
+                        Shape(g, door, Color.FromArgb(150, 110, 70), Color.FromArgb(100, 65, 30), Color.FromArgb(70, 45, 20));
+                    using (var b = new SolidBrush(Color.FromArgb(120, 180, 240))) g.FillRectangle(b, 10.2f, 9.5f, 2, 2);
+                    return true;
                 default:
                     return false;
             }

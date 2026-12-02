@@ -212,6 +212,13 @@ namespace BenteOffice.Mail.UI
                 Item("Ordner \"&Gelöschte Objekte\" leeren", "trash", Keys.None, (s, e) => _mail.EmptyFolder(_mail.FindFolder(WellKnownFolderName.DeletedItems))),
                 Item("&Abwesenheits-Assistent...", "outofoffice", Keys.None, (s, e) => { using (var d = new OutOfOfficeDialog(_ctx)) d.ShowDialog(this); }),
                 Sep(),
+                Item("&Webbrowser...", "browser", Keys.None, (s, e) => OpenBrowser()),
+                Item("Am Webportal &anmelden...", "user", Keys.None, (s, e) =>
+                {
+                    if (!_ctx.Account.PreAuthEnabled) { Ui.Info(this, "Die Vorab-Anmeldung am Webportal ist nicht aktiviert.\n\nSie können sie unter Extras → E-Mail-Konten einschalten."); return; }
+                    RenewPortalSession(false);
+                }),
+                Sep(),
                 Item("E-Mail-&Konten...", "mailbox", Keys.None, (s, e) => EditAccount()),
                 Item("&Optionen...", "options", Keys.None, (s, e) => ShowOptions()),
                 ThemeManager.CreateThemeMenu()));
@@ -310,10 +317,29 @@ namespace BenteOffice.Mail.UI
             await Connect();
         }
 
-        private async System.Threading.Tasks.Task Connect()
+        private async System.Threading.Tasks.Task Connect(bool portalRetried = false)
         {
             _statusConn.Text = "Verbindung wird hergestellt ...";
             _statusConn.Image = IconFactory.Get("sendreceive");
+
+            // Webportal (Ory/NGINX): ohne gültige Sitzungs-Cookies zuerst im Browser anmelden
+            if (_ctx.Account.PreAuthEnabled)
+            {
+                PreAuth.ServerUrl = PortalLogin.ServerRoot(_ctx.Account);
+                if (!PortalLogin.HasSession(_ctx.Account))
+                {
+                    SplashScreen.Close();
+                    _statusConn.Text = "Anmeldung am Webportal ...";
+                    if (!PortalLogin.Login(this, _ctx.Account, _ctx.Store))
+                    {
+                        _statusConn.Text = "Nicht am Webportal angemeldet – Extras → Am Webportal anmelden";
+                        _statusConn.Image = IconFactory.Get("delete");
+                        return;
+                    }
+                    portalRetried = true;
+                }
+            }
+
             var client = new ExchangeClient(_ctx.Account);
             try
             {
@@ -343,6 +369,11 @@ namespace BenteOffice.Mail.UI
                 _statusConn.Text = "Getrennt";
                 _statusConn.Image = IconFactory.Get("delete");
                 SplashScreen.Close();
+                if (_ctx.Account.PreAuthEnabled && !portalRetried && PreAuth.IsPortalBlock(ex))
+                {
+                    // Sitzung am Portal abgelaufen oder ungültig – neu anmelden und noch einmal versuchen
+                    if (PortalLogin.Login(this, _ctx.Account, _ctx.Store)) { await Connect(true); return; }
+                }
                 var r = MessageBox.Show(this,
                     "Die Verbindung zum Exchange-Server konnte nicht hergestellt werden.\n\n" + Flatten(ex) +
                     "\n\nMöchten Sie die Kontoeinstellungen überprüfen?\n(Ja = Einstellungen, Nein = erneut versuchen, Abbrechen = offline bleiben)",
@@ -365,7 +396,7 @@ namespace BenteOffice.Mail.UI
 
         private void EditAccount()
         {
-            using (var dlg = new AccountDialog(_ctx.Account, false))
+            using (var dlg = new AccountDialog(_ctx.Account, false, _ctx.Store))
             {
                 if (dlg.ShowDialog(this) != DialogResult.OK) return;
                 _ctx.Account = dlg.Account;
@@ -374,6 +405,15 @@ namespace BenteOffice.Mail.UI
             }
             _poll.Stop();
             var _ = Connect();
+        }
+
+        private void OpenBrowser()
+        {
+            string version;
+            if (!BrowserForm.IsRuntimeAvailable(out version)) { BrowserForm.ShowRuntimeMissing(this); return; }
+            var server = PortalLogin.ServerRoot(_ctx.Account);
+            var home = _ctx.Account.PreAuthEnabled && server != null ? PortalLogin.StartUrl(_ctx.Account, server) : (server != null ? new Uri(server, "/owa/").ToString() : "about:blank");
+            new BrowserForm(home).Show();
         }
 
         private void ShowOptions()
@@ -463,9 +503,40 @@ namespace BenteOffice.Mail.UI
             catch (Exception ex)
             {
                 _statusConn.Text = "Fehler bei Senden/Empfangen: " + ex.Message;
+                if (_ctx.Account.PreAuthEnabled && PreAuth.IsPortalBlock(ex))
+                {
+                    _polling = false;
+                    RenewPortalSession(true);
+                    return;
+                }
                 if (manual) Ui.Error(this, "Senden/Empfangen ist fehlgeschlagen.", ex);
             }
             finally { _polling = false; }
+        }
+
+        private bool _renewingPortal;
+
+        /// <summary>Neue Anmeldung am Webportal (abgelaufene Ory-Sitzung).</summary>
+        private void RenewPortalSession(bool ask)
+        {
+            if (_renewingPortal) return;
+            _renewingPortal = true;
+            _poll.Stop();
+            try
+            {
+                if (ask && !Ui.Confirm(this, "Die Anmeldung am Webportal ist abgelaufen – der Exchange-Server ist nicht mehr erreichbar.\n\nJetzt neu anmelden?"))
+                {
+                    _statusConn.Text = "Webportal-Sitzung abgelaufen – Extras → Am Webportal anmelden";
+                    return;
+                }
+                if (PortalLogin.Login(this, _ctx.Account, _ctx.Store))
+                {
+                    _statusConn.Text = "Am Webportal angemeldet.";
+                    if (_connected) { _poll.Start(); SendReceive(true); }
+                    else { var _ = Connect(true); }
+                }
+            }
+            finally { _renewingPortal = false; }
         }
 
         private async void RefreshCounts()
@@ -608,6 +679,7 @@ namespace BenteOffice.Mail.UI
                     try { Cursor = Cursors.WaitCursor; _ctx.Client.EmptyFolder(del.Id); } catch { }
                 }
             }
+            if (_ctx.Account.PreAuthEnabled) PreAuth.Save(_ctx.Store);
             _tray.Visible = false;
             _tray.Dispose();
             ThemeManager.ThemeChanged -= OnThemeChanged;

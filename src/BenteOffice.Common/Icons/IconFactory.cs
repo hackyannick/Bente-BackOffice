@@ -28,7 +28,7 @@ namespace BenteOffice.Common.Icons
                     g.PixelOffsetMode = PixelOffsetMode.HighQuality;
                     g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
                     g.ScaleTransform(size / 16f, size / 16f);
-                    try { if (!DrawOffice(g, name)) Draw(g, name); } catch { }
+                    try { if (!DrawOffice(g, name) && !DrawPresentation(g, name)) Draw(g, name); } catch { }
                 }
                 Cache[key] = bmp;
                 return bmp;

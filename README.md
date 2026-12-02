@@ -124,6 +124,22 @@ Mit **„Kontoeinstellungen testen“** prüfen Sie die Verbindung, bevor Sie sp
 - Abwesenheits-Assistent (intern und extern, optional mit Zeitraum)
 - Optionen: Abfrageintervall, Signatur, Schriftart, Bilder blockieren, Benachrichtigungen
 
+### Exchange hinter einem Webportal (Ory, SSO, NGINX)
+
+Wenn ein Reverse-Proxy (z. B. NGINX mit Ory Kratos/Oathkeeper) Exchange erst nach einer Anmeldung im Browser freigibt, übernimmt das der integrierte Browser von Bente Mail:
+
+1. Öffnen Sie *Extras → E-Mail-Konten*, tragen Sie unter *Server / EWS-URL* die Adresse ein (z. B. `mail.firma.de`) und aktivieren Sie **„Vor dem Zugriff am Webportal anmelden“**.
+2. **Anmeldeadresse:** Leer lassen öffnet `https://<Server>/owa/`; NGINX leitet dann selbst zum Portal weiter. Alternativ tragen Sie die Login-Seite des Portals ein.
+3. **Cookie-Namen (optional):** z. B. `ory_kratos_session`. Ist der Name eingetragen, erkennt Bente Mail die abgeschlossene Anmeldung automatisch. Ohne Eintrag gilt die Anmeldung als abgeschlossen, sobald der Browser nach dem Portal wieder auf dem Exchange-Server landet. Alternativ klicken Sie auf **„Anmeldung übernehmen“**.
+4. Bente Mail übernimmt die Sitzungs-Cookies, auch HttpOnly-Cookies, und sendet sie mit jeder Exchange-Anfrage mit. Die Cookies werden verschlüsselt (DPAPI) gespeichert, damit nach einem Neustart keine neue Anmeldung nötig ist, solange die Sitzung gültig ist.
+5. Läuft die Sitzung ab (Weiterleitung, 401/403 oder HTML statt Exchange-Antwort), öffnet Bente Mail das Anmeldefenster erneut. Manuell: *Extras → Am Webportal anmelden*.
+
+Die normale Exchange-Anmeldung (Benutzername/Kennwort bzw. Windows-Anmeldung) bleibt zusätzlich bestehen.
+Unter *Extras → Webbrowser* steht der Browser auch für normales Surfen bereit.
+
+Voraussetzung ist die **Microsoft Edge WebView2-Runtime**. Unter Windows 10 und 11 ist sie in der Regel vorinstalliert; sonst gibt es sie bei Microsoft (das Setup weist darauf hin).
+Das Browserprofil liegt unter `%LOCALAPPDATA%\BenteOffice\WebView2`.
+
 ### Tastenkombinationen (Auswahl)
 
 | Taste | Funktion |

@@ -181,6 +181,11 @@ namespace BenteOffice.Mail.Exchange
                 s.TraceFlags = TraceFlags.EwsRequest | TraceFlags.EwsResponse | TraceFlags.AutodiscoverRequest | TraceFlags.AutodiscoverResponse | TraceFlags.AutodiscoverConfiguration;
                 s.TraceEnabled = true;
             }
+            if (Account.PreAuthEnabled)
+            {
+                // Sitzungs-Cookies des Webportals mitsenden (NGINX/Ory lässt sonst nichts durch)
+                s.CookieContainer = PreAuth.Container;
+            }
             if (url != null) s.Url = url;
             return s;
         }

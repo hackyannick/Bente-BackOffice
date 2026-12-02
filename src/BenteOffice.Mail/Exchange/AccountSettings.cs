@@ -27,6 +27,13 @@ namespace BenteOffice.Mail.Exchange
         public ServerVersionChoice Version { get; set; }
         public bool EnableTrace { get; set; }
 
+        /// <summary>Vor dem Zugriff auf Exchange am Webportal anmelden (z. B. Ory vor NGINX).</summary>
+        public bool PreAuthEnabled { get; set; }
+        /// <summary>Startadresse der Portal-Anmeldung (leer = https://&lt;Server&gt;/owa/).</summary>
+        public string PreAuthUrl { get; set; }
+        /// <summary>Optional: Cookie-Namen, die eine erfolgreiche Anmeldung kennzeichnen (kommagetrennt).</summary>
+        public string PreAuthCookieNames { get; set; }
+
         /// <summary>Die tatsächlich ermittelte Version (für schnelleren Start).</summary>
         public ServerVersionChoice DetectedVersion { get; set; }
 
@@ -50,7 +57,10 @@ namespace BenteOffice.Mail.Exchange
                 IgnoreCertificateErrors = s.GetBool("Account.IgnoreCertErrors"),
                 Version = (ServerVersionChoice)s.GetInt("Account.Version", 0),
                 DetectedVersion = (ServerVersionChoice)s.GetInt("Account.DetectedVersion", 0),
-                EnableTrace = s.GetBool("Account.Trace")
+                EnableTrace = s.GetBool("Account.Trace"),
+                PreAuthEnabled = s.GetBool("Account.PreAuth"),
+                PreAuthUrl = s.Get("Account.PreAuthUrl"),
+                PreAuthCookieNames = s.Get("Account.PreAuthCookies")
             };
         }
 
@@ -68,6 +78,9 @@ namespace BenteOffice.Mail.Exchange
             s.SetInt("Account.Version", (int)Version);
             s.SetInt("Account.DetectedVersion", (int)DetectedVersion);
             s.SetBool("Account.Trace", EnableTrace);
+            s.SetBool("Account.PreAuth", PreAuthEnabled);
+            s.Set("Account.PreAuthUrl", PreAuthUrl);
+            s.Set("Account.PreAuthCookies", PreAuthCookieNames);
             s.Save();
         }
 

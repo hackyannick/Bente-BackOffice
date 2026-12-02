@@ -23,18 +23,26 @@ namespace BenteOffice.Mail.UI
         private readonly CheckBox _trace = new CheckBox { Text = "Verbindungsprotokoll schreiben (Fehlersuche)", AutoSize = true };
         private readonly Label _status = new Label { AutoSize = false, ForeColor = Color.DarkBlue };
         private readonly Button _test = new Button { Text = "Kontoeinstellungen &testen", Width = 160, Height = 24 };
+        private readonly CheckBox _preAuth = new CheckBox { Text = "Vor dem Zugriff am Webportal anmelden (z. B. Ory/SSO vor NGINX)", AutoSize = true };
+        private readonly TextBox _preAuthUrl = new TextBox();
+        private readonly TextBox _preAuthCookies = new TextBox();
+        private readonly Button _portalLogin = new Button { Text = "Jetzt &anmelden...", Width = 120, Height = 23 };
+        private readonly Button _portalLogout = new Button { Text = "A&bmelden", Width = 90, Height = 23 };
+        private readonly Label _portalState = new Label { AutoSize = true, ForeColor = Color.DimGray };
+        private readonly SettingsStore _store;
 
         public AccountSettings Account { get; private set; }
 
-        public AccountDialog(AccountSettings account, bool firstRun)
+        public AccountDialog(AccountSettings account, bool firstRun, SettingsStore store = null)
         {
+            _store = store;
             Account = account.Clone();
             Text = "E-Mail-Konto – Microsoft Exchange Server";
             Icon = Common.Icons.IconFactory.GetIcon("app_mail");
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
             StartPosition = firstRun ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent;
-            ClientSize = new Size(560, 560);
+            ClientSize = new Size(560, 700);
             ShowInTaskbar = firstRun;
 
             var head = new GradientPanel { Dock = DockStyle.Top, Height = 58, Style = GradientPanel.GradientStyle.Header };
@@ -77,6 +85,19 @@ namespace BenteOffice.Mail.UI
             _ignoreCert.Location = new Point(190, y); Controls.Add(_ignoreCert); y += 22;
             _trace.Location = new Point(190, y); Controls.Add(_trace); y += 36;
 
+            Controls.Add(Group("Vorab-Anmeldung (Webportal)", 8, y - 6, 540, 132));
+            y += 14;
+            _preAuth.Location = new Point(16, y); Controls.Add(_preAuth); y += 26;
+            row("Anmeldeadresse:", _preAuthUrl, 340);
+            Controls.Add(new Label { Text = "leer = https://<Server>/owa/ (Weiterleitung zum Portal)", Location = new Point(190, y - 6), AutoSize = true, ForeColor = Color.Gray });
+            y += 12;
+            row("Cookie-Namen (optional):", _preAuthCookies, 220);
+            _portalLogin.Location = new Point(190, y - 2);
+            _portalLogout.Location = new Point(316, y - 2);
+            _portalState.Location = new Point(412, y + 3);
+            Controls.Add(_portalLogin); Controls.Add(_portalLogout); Controls.Add(_portalState);
+            y += 40;
+
             _test.Location = new Point(16, y);
             _status.Location = new Point(190, y - 2);
             _status.Size = new Size(350, 36);
@@ -102,6 +123,25 @@ namespace BenteOffice.Mail.UI
             _version.SelectedIndex = (int)account.Version;
             _ignoreCert.Checked = account.IgnoreCertificateErrors;
             _trace.Checked = account.EnableTrace;
+            _preAuth.Checked = account.PreAuthEnabled;
+            _preAuthUrl.Text = account.PreAuthUrl;
+            _preAuthCookies.Text = account.PreAuthCookieNames;
+            new ToolTip().SetToolTip(_preAuthCookies, "Name(n) des Sitzungs-Cookies, z. B. ory_kratos_session. Ist er gesetzt, wird die Anmeldung automatisch erkannt.");
+            UpdatePortalState();
+            _preAuth.CheckedChanged += (s, e) => UpdateEnabled();
+            _portalLogin.Click += (s, e) =>
+            {
+                if (!Collect()) return;
+                if (PortalLogin.Login(this, Account, _store)) UpdatePortalState();
+            };
+            _portalLogout.Click += async (s, e) =>
+            {
+                if (_store != null) PreAuth.Clear(_store);
+                else PreAuth.Set(new System.Net.Cookie[0]);
+                string v;
+                if (BrowserForm.IsRuntimeAvailable(out v)) { try { await BrowserForm.ClearBrowserCookies(); } catch { } }
+                UpdatePortalState();
+            };
 
             foreach (var g in new System.Collections.Generic.List<Control>(System.Linq.Enumerable.OfType<GroupBox>(Controls))) g.SendToBack();
 
@@ -112,6 +152,8 @@ namespace BenteOffice.Mail.UI
             _test.Click += async (s, e) =>
             {
                 if (!Collect()) return;
+                if (Account.PreAuthEnabled && !PortalLogin.HasSession(Account) && !PortalLogin.Login(this, Account, _store)) return;
+                UpdatePortalState();
                 _test.Enabled = false;
                 _status.ForeColor = Color.DarkBlue;
                 var client = new ExchangeClient(Account);
@@ -149,6 +191,14 @@ namespace BenteOffice.Mail.UI
         {
             _user.Enabled = _domain.Enabled = _password.Enabled = !_windowsAuth.Checked;
             _url.Enabled = !_autodiscover.Checked;
+            _preAuthUrl.Enabled = _preAuthCookies.Enabled = _portalLogin.Enabled = _portalLogout.Enabled = _preAuth.Checked;
+        }
+
+        private void UpdatePortalState()
+        {
+            var server = PortalLogin.ServerRoot(Account);
+            int n = server != null ? PreAuth.CountFor(server) : 0;
+            _portalState.Text = n > 0 ? "angemeldet (" + n + " Cookies)" : "nicht angemeldet";
         }
 
         private bool Collect()
@@ -179,6 +229,9 @@ namespace BenteOffice.Mail.UI
             Account.Version = (ServerVersionChoice)_version.SelectedIndex;
             Account.IgnoreCertificateErrors = _ignoreCert.Checked;
             Account.EnableTrace = _trace.Checked;
+            Account.PreAuthEnabled = _preAuth.Checked;
+            Account.PreAuthUrl = _preAuthUrl.Text.Trim();
+            Account.PreAuthCookieNames = _preAuthCookies.Text.Trim();
             return true;
         }
     }
