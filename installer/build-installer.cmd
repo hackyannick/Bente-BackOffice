@@ -9,7 +9,7 @@ rem ------------------------------------------------------------------
 setlocal
 cd /d "%~dp0.."
 set VERSION=%1
-if "%VERSION%"=="" set VERSION=1.0.3
+if "%VERSION%"=="" set VERSION=1.0.4
 
 dotnet build BenteOffice.sln -c Release -p:Version=%VERSION% -nologo -v q
 if errorlevel 1 goto :error
@@ -20,6 +20,7 @@ xcopy /e /i /y /q "src\BenteOffice.Launcher\bin\Release\*" "dist\" >nul
 xcopy /e /i /y /q "src\BenteOffice.Text\bin\Release\*"     "dist\Text\" >nul
 xcopy /e /i /y /q "src\BenteOffice.Calc\bin\Release\*"     "dist\Tabelle\" >nul
 xcopy /e /i /y /q "src\BenteOffice.Mail\bin\Release\*"     "dist\Mail\" >nul
+xcopy /e /i /y /q "src\BenteOffice.Presentation\bin\Release\*" "dist\Praesentation\" >nul
 del /s /q dist\*.pdb dist\*.xml >nul 2>&1
 
 set MAKENSIS=makensis

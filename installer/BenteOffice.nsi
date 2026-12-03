@@ -14,7 +14,7 @@ SetCompressor /SOLID lzma
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.0.3"
+  !define VERSION "1.0.4"
 !endif
 !define APPNAME     "Bente Office"
 !define PUBLISHER   "Hack-DV"
@@ -53,7 +53,7 @@ VIAddVersionKey /LANG=1031 "LegalCopyright"  "© ${PUBLISHER}"
 !define MUI_COMPONENTSPAGE_SMALLDESC
 
 !define MUI_WELCOMEPAGE_TITLE "Willkommen beim Setup von ${APPNAME}"
-!define MUI_WELCOMEPAGE_TEXT "Dieser Assistent installiert ${APPNAME} ${VERSION} auf Ihrem Computer:$\r$\n$\r$\n  • Bente Text – Textverarbeitung$\r$\n  • Bente Tabelle – Tabellenkalkulation$\r$\n  • Bente Mail – E-Mail und Kalender für Exchange 2010$\r$\n$\r$\nVoraussetzung ist das Microsoft .NET Framework 4.8.$\r$\n$\r$\nKlicken Sie auf „Weiter“, um fortzufahren."
+!define MUI_WELCOMEPAGE_TEXT "Dieser Assistent installiert ${APPNAME} ${VERSION} auf Ihrem Computer:$\r$\n$\r$\n  • Bente Text – Textverarbeitung$\r$\n  • Bente Tabelle – Tabellenkalkulation$\r$\n  • Bente Präsentation – Folien und Bildschirmpräsentation$\r$\n  • Bente Mail – E-Mail und Kalender für Exchange 2010$\r$\n$\r$\nVoraussetzung ist das Microsoft .NET Framework 4.8.$\r$\n$\r$\nKlicken Sie auf „Weiter“, um fortzufahren."
 
 !define MUI_FINISHPAGE_RUN "$INSTDIR\BenteOffice.exe"
 !define MUI_FINISHPAGE_RUN_TEXT "Bente Office jetzt starten"
@@ -149,6 +149,7 @@ Section "-Grundinstallation" SecCore
   !insertmacro CheckRunning "BenteText" "Bente Text"
   !insertmacro CheckRunning "BenteTabelle" "Bente Tabelle"
   !insertmacro CheckRunning "BenteMail" "Bente Mail"
+  !insertmacro CheckRunning "BentePraesentation" "Bente Präsentation"
 
   SetOutPath "$INSTDIR"
   File "${DIST}\BenteOffice.exe"
@@ -194,6 +195,14 @@ Section "Bente Tabelle" SecCalc
   !insertmacro MUI_STARTMENU_WRITE_END
 SectionEnd
 
+Section "Bente Präsentation" SecPres
+  SetOutPath "$INSTDIR\Praesentation"
+  File /r "${DIST}\Praesentation\*.*"
+  !insertmacro MUI_STARTMENU_WRITE_BEGIN App
+    CreateShortcut "$SMPROGRAMS\$StartMenuFolder\Bente Präsentation.lnk" "$INSTDIR\Praesentation\BentePraesentation.exe" "" "$INSTDIR\Praesentation\BentePraesentation.exe" 0
+  !insertmacro MUI_STARTMENU_WRITE_END
+SectionEnd
+
 Section "Bente Mail (Exchange 2010)" SecMail
   SetOutPath "$INSTDIR\Mail"
   File /r "${DIST}\Mail\*.*"
@@ -211,6 +220,9 @@ Section "Verknüpfungen auf dem Desktop" SecDesktop
   ${EndIf}
   ${If} ${SectionIsSelected} ${SecCalc}
     CreateShortcut "$DESKTOP\Bente Tabelle.lnk" "$INSTDIR\Tabelle\BenteTabelle.exe" "" "$INSTDIR\Tabelle\BenteTabelle.exe" 0
+  ${EndIf}
+  ${If} ${SectionIsSelected} ${SecPres}
+    CreateShortcut "$DESKTOP\Bente Präsentation.lnk" "$INSTDIR\Praesentation\BentePraesentation.exe" "" "$INSTDIR\Praesentation\BentePraesentation.exe" 0
   ${EndIf}
   ${If} ${SectionIsSelected} ${SecMail}
     CreateShortcut "$DESKTOP\Bente Mail.lnk" "$INSTDIR\Mail\BenteMail.exe" "" "$INSTDIR\Mail\BenteMail.exe" 0
@@ -235,6 +247,14 @@ Section "Im Menü „Öffnen mit“ anbieten" SecAssoc
     WriteRegStr HKCR ".xlsx\OpenWithProgids" "BenteOffice.Tabelle.Mappe" ""
     WriteRegStr HKCR ".csv\OpenWithProgids"  "BenteOffice.Tabelle.Mappe" ""
   ${EndIf}
+  ${If} ${SectionIsSelected} ${SecPres}
+    WriteRegStr HKCR "BenteOffice.Praesentation" "" "Bente Präsentation"
+    WriteRegStr HKCR "BenteOffice.Praesentation\DefaultIcon" "" "$INSTDIR\Praesentation\BentePraesentation.exe,0"
+    WriteRegStr HKCR "BenteOffice.Praesentation\shell\open\command" "" '"$INSTDIR\Praesentation\BentePraesentation.exe" "%1"'
+    WriteRegStr HKCR ".pptx\OpenWithProgids" "BenteOffice.Praesentation" ""
+    ; eigenes Format .bpx: hier darf Bente Präsentation Standardprogramm sein
+    WriteRegStr HKCR ".bpx" "" "BenteOffice.Praesentation"
+  ${EndIf}
   System::Call 'shell32::SHChangeNotify(i 0x08000000, i 0, p 0, p 0)'
 SectionEnd
 
@@ -246,13 +266,15 @@ SectionEnd
 
 LangString DESC_Text    ${LANG_GERMAN} "Textverarbeitung für RTF-, Text- und Word-Dokumente (DOCX)."
 LangString DESC_Calc    ${LANG_GERMAN} "Tabellenkalkulation mit Formeln und Diagrammen für XLSX- und CSV-Dateien."
+LangString DESC_Pres    ${LANG_GERMAN} "Präsentationen mit Folien, Designs und Bildschirmpräsentation (BPX, PPTX)."
 LangString DESC_Mail    ${LANG_GERMAN} "E-Mail, Kalender, Kontakte und Aufgaben für Microsoft Exchange Server 2010 (EWS)."
 LangString DESC_Desktop ${LANG_GERMAN} "Legt Verknüpfungen auf dem Desktop aller Benutzer an."
-LangString DESC_Assoc   ${LANG_GERMAN} "Bietet Bente Text und Bente Tabelle unter „Öffnen mit“ an. Ihre Standardprogramme bleiben unverändert."
+LangString DESC_Assoc   ${LANG_GERMAN} "Bietet die Programme unter „Öffnen mit“ an (Ihre Standardprogramme bleiben unverändert) und öffnet .bpx-Dateien mit Bente Präsentation."
 
 !insertmacro MUI_FUNCTION_DESCRIPTION_BEGIN
   !insertmacro MUI_DESCRIPTION_TEXT ${SecText}    $(DESC_Text)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecCalc}    $(DESC_Calc)
+  !insertmacro MUI_DESCRIPTION_TEXT ${SecPres}    $(DESC_Pres)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecMail}    $(DESC_Mail)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecDesktop} $(DESC_Desktop)
   !insertmacro MUI_DESCRIPTION_TEXT ${SecAssoc}   $(DESC_Assoc)
@@ -265,8 +287,10 @@ Section "Uninstall"
   !insertmacro CheckRunning "BenteText" "Bente Text"
   !insertmacro CheckRunning "BenteTabelle" "Bente Tabelle"
   !insertmacro CheckRunning "BenteMail" "Bente Mail"
+  !insertmacro CheckRunning "BentePraesentation" "Bente Präsentation"
 
   RMDir /r "$INSTDIR\Text"
+  RMDir /r "$INSTDIR\Praesentation"
   RMDir /r "$INSTDIR\Tabelle"
   RMDir /r "$INSTDIR\Mail"
   Delete "$INSTDIR\BenteOffice.exe"
@@ -282,6 +306,7 @@ Section "Uninstall"
   Delete "$SMPROGRAMS\$StartMenuFolder\Bente Text.lnk"
   Delete "$SMPROGRAMS\$StartMenuFolder\Bente Tabelle.lnk"
   Delete "$SMPROGRAMS\$StartMenuFolder\Bente Mail.lnk"
+  Delete "$SMPROGRAMS\$StartMenuFolder\Bente Präsentation.lnk"
   RMDir "$SMPROGRAMS\$StartMenuFolder"
 
   SetShellVarContext all
@@ -289,10 +314,17 @@ Section "Uninstall"
   Delete "$DESKTOP\Bente Text.lnk"
   Delete "$DESKTOP\Bente Tabelle.lnk"
   Delete "$DESKTOP\Bente Mail.lnk"
+  Delete "$DESKTOP\Bente Präsentation.lnk"
   SetShellVarContext current
 
   DeleteRegKey HKCR "BenteOffice.Text.Dokument"
   DeleteRegKey HKCR "BenteOffice.Tabelle.Mappe"
+  DeleteRegKey HKCR "BenteOffice.Praesentation"
+  DeleteRegValue HKCR ".pptx\OpenWithProgids" "BenteOffice.Praesentation"
+  ReadRegStr $0 HKCR ".bpx" ""
+  ${If} $0 == "BenteOffice.Praesentation"
+    DeleteRegKey HKCR ".bpx"
+  ${EndIf}
   DeleteRegValue HKCR ".rtf\OpenWithProgids"  "BenteOffice.Text.Dokument"
   DeleteRegValue HKCR ".docx\OpenWithProgids" "BenteOffice.Text.Dokument"
   DeleteRegValue HKCR ".txt\OpenWithProgids"  "BenteOffice.Text.Dokument"

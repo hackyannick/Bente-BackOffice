@@ -38,16 +38,17 @@ namespace BenteOffice.Launcher
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
-            ClientSize = new Size(560, 330);
+            ClientSize = new Size(730, 330);
 
             var head = new GradientPanel { Dock = DockStyle.Top, Height = 74, Style = GradientPanel.GradientStyle.Header };
             head.Controls.Add(new PictureBox { Image = IconFactory.Get("app_office", 48), Size = new Size(48, 48), Location = new Point(16, 13), BackColor = Color.Transparent });
             head.Controls.Add(new Label { Text = "Bente Office", Font = new Font("Arial", 20f, FontStyle.Bold), ForeColor = Color.White, BackColor = Color.Transparent, AutoSize = true, Location = new Point(74, 10) });
-            head.Controls.Add(new Label { Text = "Textverarbeitung · Tabellenkalkulation · E-Mail und Kalender", UseMnemonic = false, ForeColor = Color.White, BackColor = Color.Transparent, AutoSize = true, Location = new Point(78, 46) });
+            head.Controls.Add(new Label { Text = "Textverarbeitung · Tabellenkalkulation · Präsentation · E-Mail und Kalender", UseMnemonic = false, ForeColor = Color.White, BackColor = Color.Transparent, AutoSize = true, Location = new Point(78, 46) });
 
             var tiles = new FlowLayoutPanel { Dock = DockStyle.Fill, Padding = new Padding(20, 18, 10, 0), BackColor = Color.Transparent };
             tiles.Controls.Add(new AppTile("Bente Text", "Dokumente schreiben", "app_text", "BenteText.exe", "Text", "BenteOffice.Text"));
             tiles.Controls.Add(new AppTile("Bente Tabelle", "Tabellen berechnen", "app_calc", "BenteTabelle.exe", "Tabelle", "BenteOffice.Calc"));
+            tiles.Controls.Add(new AppTile("Bente Präsentation", "Folien gestalten und vorführen", "app_present", "BentePraesentation.exe", "Praesentation", "BenteOffice.Presentation"));
             tiles.Controls.Add(new AppTile("Bente Mail", "E-Mail, Kalender, Kontakte (Exchange)", "app_mail", "BenteMail.exe", "Mail", "BenteOffice.Mail"));
 
             var bottom = new GradientPanel { Dock = DockStyle.Bottom, Height = 44, Style = GradientPanel.GradientStyle.Toolbar };

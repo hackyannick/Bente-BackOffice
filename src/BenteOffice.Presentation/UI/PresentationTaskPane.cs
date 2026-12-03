@@ -8,6 +8,7 @@ using BenteOffice.Common.Controls;
 using BenteOffice.Common.Icons;
 using BenteOffice.Common.Theming;
 using BenteOffice.Presentation.Model;
+using LE = BenteOffice.Presentation.Model.LayoutEngine;
 using BenteOffice.Presentation.Rendering;
 
 namespace BenteOffice.Presentation.UI
@@ -47,7 +48,7 @@ namespace BenteOffice.Presentation.UI
 
         public PresentationTaskPane()
         {
-            Width = 236;
+            Width = 252;
             Padding = new Padding(1);
             DoubleBuffered = true;
 
@@ -138,20 +139,30 @@ namespace BenteOffice.Presentation.UI
             return lbl;
         }
 
-        private static Label Text(string text, int height = 30)
+        private static Label TextLabel(string text, int height = 30)
         {
             return new Label { Text = text, AutoSize = false, Width = 200, Height = height, Margin = new Padding(0, 2, 0, 2) };
         }
 
+        /// <summary>Höhe des Kachelbereichs passend zur Anzahl der Kacheln setzen.</summary>
+        private static void FitHost(FlowLayoutPanel host)
+        {
+            if (host.Controls.Count == 0) return;
+            var c = host.Controls[0];
+            int cw = c.Width + c.Margin.Horizontal, ch = c.Height + c.Margin.Vertical;
+            int perRow = Math.Max(1, host.Width / cw);
+            host.Height = (host.Controls.Count + perRow - 1) / perRow * ch + 2;
+        }
+
         private static FlowLayoutPanel TileHost()
         {
-            return new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoSize = true, AutoSizeMode = AutoSizeMode.GrowAndShrink, Width = 210, MaximumSize = new Size(214, 0), Margin = new Padding(0), Padding = new Padding(0) };
+            return new FlowLayoutPanel { FlowDirection = FlowDirection.LeftToRight, WrapContents = true, AutoSize = false, Width = 212, Margin = new Padding(0), Padding = new Padding(0) };
         }
 
         private Panel BuildLayoutPage()
         {
             var page = NewPage();
-            page.Controls.Add(Text("Folienlayout übernehmen:", 18));
+            page.Controls.Add(TextLabel("Folienlayout übernehmen:", 18));
             page.Controls.Add(Section("Textlayouts"));
             var host = TileHost();
             foreach (SlideLayout l in Enum.GetValues(typeof(SlideLayout)))
@@ -163,8 +174,9 @@ namespace BenteOffice.Presentation.UI
                 _layoutTiles.Add(tile);
                 host.Controls.Add(tile);
             }
+            FitHost(host);
             page.Controls.Add(host);
-            page.Controls.Add(Text("Klicken Sie auf ein Layout, um es auf die markierten Folien anzuwenden.", 44));
+            page.Controls.Add(TextLabel("Klicken Sie auf ein Layout, um es auf die markierten Folien anzuwenden.", 44));
             return page;
         }
 
@@ -213,7 +225,7 @@ namespace BenteOffice.Presentation.UI
         private Panel BuildDesignPage()
         {
             var page = NewPage();
-            page.Controls.Add(Text("Klicken Sie auf ein Design, um es auf die markierten Folien anzuwenden. Über den Pfeil: für alle Folien übernehmen.", 56));
+            page.Controls.Add(TextLabel("Klicken Sie auf ein Design, um es auf die markierten Folien anzuwenden. Über den Pfeil: für alle Folien übernehmen.", 56));
             page.Controls.Add(Section("Zur Verwendung verfügbar"));
             var host = TileHost();
             var sample = new PresentationDocument();
@@ -221,7 +233,7 @@ namespace BenteOffice.Presentation.UI
             {
                 var design = d;
                 var s = new Slide { DesignKey = d.Key };
-                LayoutEngine.ApplyLayout(sample, s, SlideLayout.TitleAndText);
+                LE.ApplyLayout(sample, s, SlideLayout.TitleAndText);
                 s.TitleShape.Paragraphs[0].Runs[0].Text = "Titel";
                 var body = s.FindPlaceholder(PlaceholderKind.Body);
                 body.Paragraphs.Clear();
@@ -243,6 +255,7 @@ namespace BenteOffice.Presentation.UI
                 _designTiles.Add(tile);
                 host.Controls.Add(tile);
             }
+            FitHost(host);
             page.Controls.Add(host);
             page.Controls.Add(Section("Weitere Optionen"));
             var bg = new LinkLabel { Text = "Hintergrund...", AutoSize = true, Margin = new Padding(0, 4, 0, 4) };
@@ -254,7 +267,7 @@ namespace BenteOffice.Presentation.UI
         private Panel BuildTransitionPage()
         {
             var page = NewPage();
-            page.Controls.Add(Text("Auf markierte Folien anwenden:", 18));
+            page.Controls.Add(TextLabel("Auf markierte Folien anwenden:", 18));
             _transitionList = new ListBox { Width = 200, Height = 190, IntegralHeight = false, Margin = new Padding(0, 2, 0, 4) };
             foreach (TransitionKind k in Enum.GetValues(typeof(TransitionKind))) _transitionList.Items.Add(new Choice<TransitionKind>(k, ModelNames.Transition(k)));
             _transitionList.SelectedIndexChanged += (s, e) =>
@@ -301,14 +314,12 @@ namespace BenteOffice.Presentation.UI
             var all = new Button { Text = "Für alle Folien übernehmen", Width = 200, Height = 24, Margin = new Padding(0, 10, 0, 6) };
             all.Click += (s, e) => { var h = ApplyTransitionToAll; if (h != null) h(this, EventArgs.Empty); };
             page.Controls.Add(all);
-            var buttons = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0), WrapContents = false };
-            var play = new Button { Text = "Wiedergabe", Width = 86, Height = 24, Image = IconFactory.Get("play"), ImageAlign = ContentAlignment.MiddleLeft, TextImageRelation = TextImageRelation.ImageBeforeText };
+            var play = new Button { Text = "Wiedergabe", Width = 200, Height = 24, Margin = new Padding(0, 2, 0, 2), Image = IconFactory.Get("play"), ImageAlign = ContentAlignment.MiddleLeft, TextImageRelation = TextImageRelation.ImageBeforeText };
             play.Click += (s, e) => { var h = PlayRequested; if (h != null) h(this, EventArgs.Empty); };
-            var show = new Button { Text = "Bildschirmpräsentation", Width = 140, Height = 24, Image = IconFactory.Get("slideshow"), ImageAlign = ContentAlignment.MiddleLeft, TextImageRelation = TextImageRelation.ImageBeforeText };
+            var show = new Button { Text = "Bildschirmpräsentation", Width = 200, Height = 24, Margin = new Padding(0, 2, 0, 2), Image = IconFactory.Get("slideshow"), ImageAlign = ContentAlignment.MiddleLeft, TextImageRelation = TextImageRelation.ImageBeforeText };
             show.Click += (s, e) => { var h = ShowRequested; if (h != null) h(this, EventArgs.Empty); };
-            buttons.Controls.Add(play);
-            buttons.Controls.Add(show);
-            page.Controls.Add(buttons);
+            page.Controls.Add(play);
+            page.Controls.Add(show);
             _autoPreview = new CheckBox { Text = "Automatische Vorschau", AutoSize = true, Checked = true, Margin = new Padding(3, 8, 0, 0) };
             page.Controls.Add(_autoPreview);
             return page;

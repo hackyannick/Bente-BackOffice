@@ -15,6 +15,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BenteOffice.Mail", "src\Ben
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BenteOffice.Launcher", "src\BenteOffice.Launcher\BenteOffice.Launcher.csproj", "{5D9390BB-30F4-4150-BDAE-F4320611128D}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "BenteOffice.Presentation", "src\BenteOffice.Presentation\BenteOffice.Presentation.csproj", "{3AEC78E0-42D5-4ABA-B436-89B0BC91FAFC}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -44,6 +46,10 @@ Global
 		{5D9390BB-30F4-4150-BDAE-F4320611128D}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{5D9390BB-30F4-4150-BDAE-F4320611128D}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{5D9390BB-30F4-4150-BDAE-F4320611128D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3AEC78E0-42D5-4ABA-B436-89B0BC91FAFC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3AEC78E0-42D5-4ABA-B436-89B0BC91FAFC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3AEC78E0-42D5-4ABA-B436-89B0BC91FAFC}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3AEC78E0-42D5-4ABA-B436-89B0BC91FAFC}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{475092AB-3C05-4EB7-AF17-F3A0FE3F9381} = {88E7A0D3-391D-405B-A96E-41A6FD84E958}
@@ -51,5 +57,6 @@ Global
 		{70A16B8B-A8ED-4B83-9A32-AF5548563CFF} = {88E7A0D3-391D-405B-A96E-41A6FD84E958}
 		{A953FF08-4E01-40BC-B10C-E84DB0FDDAB8} = {88E7A0D3-391D-405B-A96E-41A6FD84E958}
 		{5D9390BB-30F4-4150-BDAE-F4320611128D} = {88E7A0D3-391D-405B-A96E-41A6FD84E958}
+		{3AEC78E0-42D5-4ABA-B436-89B0BC91FAFC} = {88E7A0D3-391D-405B-A96E-41A6FD84E958}
 	EndGlobalSection
 EndGlobal

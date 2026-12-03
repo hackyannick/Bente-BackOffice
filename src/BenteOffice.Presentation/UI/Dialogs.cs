@@ -7,6 +7,7 @@ using System.Linq;
 using System.Windows.Forms;
 using BenteOffice.Common.Controls;
 using BenteOffice.Presentation.Model;
+using LE = BenteOffice.Presentation.Model.LayoutEngine;
 using BenteOffice.Presentation.Rendering;
 
 namespace BenteOffice.Presentation.UI

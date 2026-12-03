@@ -8,6 +8,7 @@ using System.Windows.Forms;
 using BenteOffice.Common.Icons;
 using BenteOffice.Common.Theming;
 using BenteOffice.Presentation.Model;
+using LE = BenteOffice.Presentation.Model.LayoutEngine;
 using BenteOffice.Presentation.Rendering;
 
 namespace BenteOffice.Presentation.UI
@@ -16,7 +17,7 @@ namespace BenteOffice.Presentation.UI
     /// Folienminiaturen: senkrechte Liste (Registerkarte "Folien") oder Raster (Foliensortierung).
     /// Unterstützt Mehrfachauswahl und Umsortieren per Ziehen.
     /// </summary>
-    public class SlideListView : ScrollableControl, IThemeable
+    public class SlideListView : VScrollPanel, IThemeable
     {
         private sealed class Thumb
         {
@@ -46,7 +47,6 @@ namespace BenteOffice.Presentation.UI
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw |
                      ControlStyles.UserPaint | ControlStyles.Selectable, true);
             TabStop = true;
-            AutoScroll = true;
             BackColor = Color.White;
             _scrollTimer.Tick += (s, e) =>
             {
@@ -162,7 +162,7 @@ namespace BenteOffice.Presentation.UI
                     int w = (int)(160 * _gridZoom);
                     return new Size(w, Math.Max(1, (int)(w * Aspect)));
                 }
-                int tw = Math.Max(40, ClientSize.Width - 34 - 10);
+                int tw = Math.Max(40, ClientSize.Width - 34 - 10 - SystemInformation.VerticalScrollBarWidth);
                 return new Size(tw, Math.Max(1, (int)(tw * Aspect)));
             }
         }
@@ -173,7 +173,7 @@ namespace BenteOffice.Presentation.UI
             {
                 if (!_grid) return 1;
                 int cell = ThumbSize.Width + 40;
-                return Math.Max(1, (ClientSize.Width - 20) / cell);
+                return Math.Max(1, (ViewWidth - 20) / cell);
             }
         }
 
@@ -182,7 +182,7 @@ namespace BenteOffice.Presentation.UI
             get
             {
                 var t = ThumbSize;
-                return _grid ? new Size(t.Width + 40, t.Height + 40) : new Size(ClientSize.Width, t.Height + 16);
+                return _grid ? new Size(t.Width + 40, t.Height + 40) : new Size(ViewWidth, t.Height + 16);
             }
         }
 
@@ -194,7 +194,7 @@ namespace BenteOffice.Presentation.UI
             if (_grid)
             {
                 int cols = Columns;
-                int x0 = Math.Max(10, (ClientSize.Width - cols * c.Width) / 2);
+                int x0 = Math.Max(10, (ViewWidth - cols * c.Width) / 2);
                 return new Rectangle(x0 + (i % cols) * c.Width + 20, 14 + (i / cols) * c.Height + 6, t.Width, t.Height);
             }
             return new Rectangle(30, 8 + i * c.Height, t.Width, t.Height);
@@ -288,7 +288,7 @@ namespace BenteOffice.Presentation.UI
             if (_doc == null) return;
             var theme = ThemeManager.Current;
             g.TranslateTransform(AutoScrollPosition.X, AutoScrollPosition.Y);
-            var clip = new Rectangle(-AutoScrollPosition.X, -AutoScrollPosition.Y, ClientSize.Width, ClientSize.Height);
+            var clip = new Rectangle(-AutoScrollPosition.X, -AutoScrollPosition.Y, ViewWidth, ClientSize.Height);
             using (var numFont = new Font("Tahoma", 8.25f))
             {
                 for (int i = 0; i < Count; i++)
@@ -333,7 +333,7 @@ namespace BenteOffice.Presentation.UI
                         if (!_grid)
                         {
                             int y = _dropIndex < Count ? ThumbRect(_dropIndex).Top - 6 : ThumbRect(Count - 1).Bottom + 6;
-                            g.DrawLine(p, 20, y, ClientSize.Width - 6, y);
+                            g.DrawLine(p, 20, y, ViewWidth - 6, y);
                             g.FillPolygon(Brushes.Black, new[] { new Point(16, y - 4), new Point(22, y), new Point(16, y + 4) });
                         }
                         else
@@ -462,17 +462,6 @@ namespace BenteOffice.Presentation.UI
             if (HitIndex(e.Location) >= 0) { var h = ItemActivated; if (h != null) h(this, EventArgs.Empty); }
         }
 
-        protected override void OnMouseWheel(MouseEventArgs e)
-        {
-            base.OnMouseWheel(e);
-            Invalidate();
-        }
-
-        protected override void OnScroll(ScrollEventArgs se)
-        {
-            base.OnScroll(se);
-            Invalidate();
-        }
 
         protected override bool IsInputKey(Keys keyData)
         {

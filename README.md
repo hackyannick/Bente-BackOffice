@@ -7,6 +7,7 @@ Eine Office-Suite im Stil von **Office 2003** für **.NET Framework 4.8** (Windo
 | **Bente Office** | `BenteOffice.exe` | Startfenster mit allen Programmen und der Farbschema-Auswahl |
 | **Bente Text** | `BenteText.exe` | Textverarbeitung (RTF, TXT, DOCX) mit deutscher Rechtschreibprüfung |
 | **Bente Tabelle** | `BenteTabelle.exe` | Tabellenkalkulation (XLSX, CSV) mit Formeln und Diagrammen |
+| **Bente Präsentation** | `BentePraesentation.exe` | Präsentationen mit Designs, Folienübergängen und Bildschirmpräsentation (BPX, PPTX) |
 | **Bente Mail** | `BenteMail.exe` | E-Mail, Kalender, Kontakte und Aufgaben für **Microsoft Exchange 2010** |
 
 ## Farbschemata
@@ -20,6 +21,19 @@ Zur Auswahl stehen:
 
 Das Schema stellen Sie im Startfenster, unter *Extras → Farbschema* oder in den Optionen ein.
 Es gilt sofort für alle geöffneten Bente-Office-Programme und wird unter `%APPDATA%\BenteOffice\theme.txt` gespeichert.
+
+## Bente Präsentation
+
+- **Normalansicht:** Folienleiste mit Miniaturen (per Ziehen sortierbar) und Gliederung, Folie in der Mitte, Notizen darunter, Aufgabenbereich rechts. Dazu die Foliensortierung.
+- **Folienlayouts:** Titelfolie, Titel und Text, Nur Titel, Leer, Titel und zwei Spalten.
+- **Objekte:** Textfelder mit Formatierung und Aufzählungsebenen (Tab/Umschalt+Tab), AutoFormen (Rechteck, abgerundetes Rechteck, Ellipse, Dreieck, Blockpfeil, Linie, Pfeil), Grafiken.
+- **Bearbeiten:** Verschieben und Größe ändern, Ausrichten, Reihenfolge, Kopieren/Einfügen, Strg+D, Rückgängig.
+- **Gestaltung:** 11 eigene Foliendesigns, Hintergrundfarbe pro Folie, 4:3 oder 16:9 (Seite einrichten).
+- **Bildschirmpräsentation:** F5 von Anfang, Umschalt+F5 ab aktueller Folie. Es gibt 10 animierte Folienübergänge, automatisches Weiterschalten nach Sekunden und schwarzen/weißen Bildschirm.
+- **Dateien:** eigenes Format `.bpx`; PowerPoint-Dateien `.pptx` öffnen und speichern (Texte, Formen, Bilder, Hintergründe, Notizen, Übergänge); Export als PNG-Bilder.
+- **Drucken:** Folien, Handzettel (1–9 pro Seite), Notizenseiten, Gliederung; mit Seitenansicht.
+
+Nicht enthalten sind Drehen, Gruppieren, Tabellen, Diagramme und SmartArt. Beim pptx-Import werden diese Elemente ausgelassen.
 
 ## Rechtschreibprüfung (Bente Text)
 
@@ -170,6 +184,7 @@ src/
   BenteOffice.Common/    gemeinsame Bibliothek: Farbschemata, Renderer, Symbole, Navigationsbereich, Aufgabenbereich …
   BenteOffice.Text/      Bente Text
   BenteOffice.Calc/      Bente Tabelle
+  BenteOffice.Presentation/  Bente Präsentation
   BenteOffice.Mail/      Bente Mail (Exchange/ = EWS-Zugriff, UI/ = Oberfläche)
   BenteOffice.Launcher/  Startfenster
 ```

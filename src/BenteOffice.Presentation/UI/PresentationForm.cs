@@ -10,6 +10,7 @@ using BenteOffice.Common.Controls;
 using BenteOffice.Common.Icons;
 using BenteOffice.Common.Theming;
 using BenteOffice.Presentation.Model;
+using LE = BenteOffice.Presentation.Model.LayoutEngine;
 
 namespace BenteOffice.Presentation.UI
 {
@@ -476,7 +477,7 @@ namespace BenteOffice.Presentation.UI
             _bRedo = Button("Wiederholen", "redo", (s, e) => Redo());
             _bCut = Button("Ausschneiden", "cut", (s, e) => Cut());
             _bCopy = Button("Kopieren", "copy", (s, e) => Copy());
-            _zoomBox = new ToolStripComboBox { AutoSize = false, Width = 76, ToolTipText = "Zoom", FlatStyle = FlatStyle.Standard };
+            _zoomBox = new ToolStripComboBox { AutoSize = false, Width = 86, ToolTipText = "Zoom", FlatStyle = FlatStyle.Standard };
             _zoomBox.Items.AddRange(new object[] { "400%", "200%", "150%", "100%", "75%", "66%", "50%", "33%", "25%", "Anpassen" });
             _zoomBox.SelectedIndexChanged += (s, e) => { if (!_updatingUi) ApplyZoomText(_zoomBox.Text); };
             _zoomBox.KeyDown += (s, e) => { if (e.KeyCode == Keys.Enter) { ApplyZoomText(_zoomBox.Text); e.SuppressKeyPress = true; } };

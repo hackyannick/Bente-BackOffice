@@ -350,7 +350,9 @@ namespace BenteOffice.Presentation.UI
             if (_preview != null)
             {
                 float t = (float)((DateTime.Now - _previewStart).TotalMilliseconds / _previewDuration);
+                g.SetClip(r);
                 _preview.Draw(g, Rectangle.Round(r), t);
+                g.ResetClip();
                 return;
             }
 

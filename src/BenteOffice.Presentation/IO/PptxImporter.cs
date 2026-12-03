@@ -601,7 +601,10 @@ namespace BenteOffice.Presentation.IO
             var txBody = e.Element(P + "txBody");
             if (txBody != null && !s.IsLine)
             {
-                ReadText(ctx, s, txBody, ph, layoutPh, masterPh, slide.Design);
+                Color styleFont = Color.Empty;
+                var fontRef = style != null ? style.Element(A + "fontRef") : null;
+                if (fontRef != null) styleFont = BaseColor(fontRef.Elements().FirstOrDefault(), ctx);
+                ReadText(ctx, s, txBody, ph, layoutPh, masterPh, slide.Design, styleFont);
                 if (s.Kind == ShapeKind.Rectangle && s.FillColor.IsEmpty && s.LineColor.IsEmpty) s.Kind = ShapeKind.TextBox;
             }
             else if (s.Kind == ShapeKind.Rectangle && s.FillColor.IsEmpty && s.LineColor.IsEmpty && !s.IsPlaceholder)
@@ -663,7 +666,7 @@ namespace BenteOffice.Presentation.IO
             return tx != null ? tx.Element(A + "bodyPr") : null;
         }
 
-        private static void ReadText(Ctx ctx, ShapeElement s, XElement txBody, PhInfo ph, XElement layoutPh, XElement masterPh, DesignTemplate design)
+        private static void ReadText(Ctx ctx, ShapeElement s, XElement txBody, PhInfo ph, XElement layoutPh, XElement masterPh, DesignTemplate design, Color styleFont)
         {
             var bodyPrs = new[] { txBody.Element(A + "bodyPr"), BodyPrOf(layoutPh), BodyPrOf(masterPh) };
             var anchor = bodyPrs.Where(b => b != null).Select(b => (string)b.Attribute("anchor")).FirstOrDefault(a => a != null);
@@ -725,7 +728,10 @@ namespace BenteOffice.Presentation.IO
                     if (child.Name == A + "r" || child.Name == A + "fld")
                     {
                         var t = child.Element(A + "t");
-                        var run = MakeRun(ctx, child.Element(A + "rPr"), defRPrs, t != null ? t.Value : "", fontScale);
+                        var rPr = child.Element(A + "rPr");
+                        bool explicitColor = rPr != null && (rPr.Element(A + "solidFill") != null || rPr.Element(A + "gradFill") != null);
+                        var run = MakeRun(ctx, rPr, defRPrs, t != null ? t.Value : "", fontScale);
+                        if (!explicitColor && !styleFont.IsEmpty) run.Color = styleFont;
                         para.Runs.Add(run);
                     }
                     else if (child.Name == A + "br")

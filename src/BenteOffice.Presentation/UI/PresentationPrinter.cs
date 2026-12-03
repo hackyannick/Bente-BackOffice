@@ -5,6 +5,7 @@ using System.Drawing.Imaging;
 using System.Drawing.Printing;
 using System.Linq;
 using BenteOffice.Presentation.Model;
+using LE = BenteOffice.Presentation.Model.LayoutEngine;
 using BenteOffice.Presentation.Rendering;
 
 namespace BenteOffice.Presentation.UI
@@ -174,7 +175,7 @@ namespace BenteOffice.Presentation.UI
                             {
                                 var s = _doc.Slides[i];
                                 _outline.Add(Tuple.Create((i + 1) + "   " + s.TitleText, 0, true));
-                                foreach (var b in s.Elements.OfType<ShapeElement>().Where(x => LayoutEngine.IsBodyLike(x) || x.Placeholder == PlaceholderKind.Subtitle))
+                                foreach (var b in s.Elements.OfType<ShapeElement>().Where(x => LE.IsBodyLike(x) || x.Placeholder == PlaceholderKind.Subtitle))
                                     foreach (var p in b.Paragraphs.Where(p => !p.IsEmpty))
                                         _outline.Add(Tuple.Create("• " + p.Text.Replace("\v", " "), p.Level + 1, false));
                             }

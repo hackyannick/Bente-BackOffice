@@ -16,6 +16,7 @@ xcopy /e /i /y /q "src\BenteOffice.Launcher\bin\Release\*" "dist\" >nul
 xcopy /e /i /y /q "src\BenteOffice.Text\bin\Release\*"     "dist\Text\" >nul
 xcopy /e /i /y /q "src\BenteOffice.Calc\bin\Release\*"     "dist\Tabelle\" >nul
 xcopy /e /i /y /q "src\BenteOffice.Mail\bin\Release\*"     "dist\Mail\" >nul
+xcopy /e /i /y /q "src\BenteOffice.Presentation\bin\Release\*" "dist\Praesentation\" >nul
 
 echo.
 echo Fertig. Starten Sie dist\BenteOffice.exe

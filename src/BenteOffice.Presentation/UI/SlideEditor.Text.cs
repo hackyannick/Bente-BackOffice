@@ -127,10 +127,14 @@ namespace BenteOffice.Presentation.UI
             _editOriginal = Serialize(s);
             _origParagraphs = s.Paragraphs.Select(p => p.Clone()).ToList();
             BeginChange("Text bearbeiten");
+            // erst sichtbar machen (Fensterhandle vorhanden), dann Inhalt und Formate laden
+            _contentHeight = 0;
+            PositionTextBox();
+            _rtb.Visible = true;
+            _rtb.CreateControl();
             LoadEditor(s);
             EstimateContentHeight();
             PositionTextBox();
-            _rtb.Visible = true;
             _rtb.Focus();
             RequestResize();
 
@@ -198,10 +202,17 @@ namespace BenteOffice.Presentation.UI
             finally { _loading = false; }
         }
 
+        /// <summary>Ersatzschrift (vom System eingesetzter Name) → angeforderter Schriftname.</summary>
+        private static readonly Dictionary<string, string> FontAliases = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
         private void ApplyFormatToRtb(ResolvedFormat f)
         {
-            try { _rtb.SelectionFont = new Font(f.Font, Math.Max(1f, f.Size), f.Style); }
-            catch { _rtb.SelectionFont = new Font(FontFamily.GenericSansSerif, Math.Max(1f, f.Size), f.Style); }
+            Font font;
+            try { font = new Font(f.Font, Math.Max(1f, f.Size), f.Style); }
+            catch { font = new Font(FontFamily.GenericSansSerif, Math.Max(1f, f.Size), f.Style); }
+            if (!string.IsNullOrEmpty(f.Font) && !string.Equals(font.Name, f.Font, StringComparison.OrdinalIgnoreCase))
+                FontAliases[font.Name] = f.Font;
+            _rtb.SelectionFont = font;
             _rtb.SelectionColor = Color.FromArgb(255, f.Color);
         }
 
@@ -210,7 +221,8 @@ namespace BenteOffice.Presentation.UI
             var f = fallback;
             if (font != null)
             {
-                f.Font = font.Name;
+                string requested;
+                f.Font = FontAliases.TryGetValue(font.Name, out requested) ? requested : font.Name;
                 f.Size = (float)Math.Round(font.SizeInPoints * 2, MidpointRounding.AwayFromZero) / 2f;
                 f.Bold = font.Bold;
                 f.Italic = font.Italic;
@@ -487,6 +499,12 @@ namespace BenteOffice.Presentation.UI
         // =====================================================================
 
         public FormatState CurrentFormat()
+        {
+            try { return CurrentFormatCore(); }
+            catch { return null; }
+        }
+
+        private FormatState CurrentFormatCore()
         {
             if (_slide == null) return null;
             if (_editing)

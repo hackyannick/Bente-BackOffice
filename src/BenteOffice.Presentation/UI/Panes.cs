@@ -8,6 +8,7 @@ using BenteOffice.Common.Controls;
 using BenteOffice.Common.Icons;
 using BenteOffice.Common.Theming;
 using BenteOffice.Presentation.Model;
+using LE = BenteOffice.Presentation.Model.LayoutEngine;
 
 namespace BenteOffice.Presentation.UI
 {
@@ -141,7 +142,7 @@ namespace BenteOffice.Presentation.UI
     }
 
     /// <summary>Gliederungsansicht: Titel und Aufzählungstexte aller Folien (Klick wählt die Folie).</summary>
-    public class OutlineView : ScrollableControl
+    public class OutlineView : VScrollPanel
     {
         private sealed class Line
         {
@@ -162,7 +163,6 @@ namespace BenteOffice.Presentation.UI
         public OutlineView()
         {
             SetStyle(ControlStyles.AllPaintingInWmPaint | ControlStyles.OptimizedDoubleBuffer | ControlStyles.ResizeRedraw | ControlStyles.UserPaint, true);
-            AutoScroll = true;
             BackColor = Color.White;
         }
 
@@ -179,7 +179,7 @@ namespace BenteOffice.Presentation.UI
             _lines.Clear();
             if (_doc == null || !Visible) { Invalidate(); return; }
             int y = 6;
-            int width = Math.Max(60, ClientSize.Width - 50);
+            int width = Math.Max(60, ViewWidth - 50);
             using (var g = CreateGraphics())
             {
                 for (int i = 0; i < _doc.Slides.Count; i++)
@@ -189,14 +189,14 @@ namespace BenteOffice.Presentation.UI
                     int h = Measure(g, string.IsNullOrEmpty(title) ? " " : title, _titleFont, width);
                     _lines.Add(new Line { Slide = i, Level = -1, Text = title, Y = y, Height = Math.Max(20, h + 4) });
                     y += Math.Max(20, h + 4);
-                    var bodies = s.Elements.OfType<ShapeElement>().Where(e => LayoutEngine.IsBodyLike(e) || e.Placeholder == PlaceholderKind.Subtitle);
+                    var bodies = s.Elements.OfType<ShapeElement>().Where(e => LE.IsBodyLike(e) || e.Placeholder == PlaceholderKind.Subtitle);
                     foreach (var b in bodies)
                     {
                         foreach (var p in b.Paragraphs)
                         {
                             if (p.IsEmpty) continue;
-                            int w = width - 16 * (p.Level + 1);
-                            int lh = Measure(g, p.Text, _textFont, Math.Max(30, w));
+                            int w = Math.Max(30, width - 16 * (p.Level + 1));
+                            int lh = Measure(g, p.Text.Replace("\v", " "), _textFont, w);
                             _lines.Add(new Line { Slide = i, Level = p.Level, Text = p.Text.Replace("\v", " "), Y = y, Height = lh + 2 });
                             y += lh + 2;
                         }
@@ -210,7 +210,7 @@ namespace BenteOffice.Presentation.UI
 
         private static int Measure(Graphics g, string text, Font f, int width)
         {
-            return TextRenderer.MeasureText(g, text, f, new Size(width, 10000), TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix).Height;
+            return (int)Math.Ceiling(g.MeasureString(text, f, width).Height);
         }
 
         protected override void OnVisibleChanged(EventArgs e)
@@ -238,23 +238,23 @@ namespace BenteOffice.Presentation.UI
             var g = e.Graphics;
             g.Clear(BackColor);
             g.TranslateTransform(AutoScrollPosition.X, AutoScrollPosition.Y);
-            int width = Math.Max(60, ClientSize.Width - 50);
+            int width = Math.Max(60, ViewWidth - 50);
             var t = ThemeManager.Current;
             foreach (var l in _lines)
             {
                 if (l.Level < 0)
                 {
                     if (l.Slide == _current)
-                        using (var b = new SolidBrush(t.AccentLight)) g.FillRectangle(b, 0, l.Y - 2, ClientSize.Width, l.Height);
+                        using (var b = new SolidBrush(t.AccentLight)) g.FillRectangle(b, 0, l.Y - 2, ViewWidth, l.Height);
                     TextRenderer.DrawText(g, (l.Slide + 1).ToString(), _textFont, new Rectangle(0, l.Y, 18, 16), Color.Black, TextFormatFlags.Right);
                     g.DrawImage(IconFactory.Get("slide"), 21, l.Y, 16, 16);
-                    TextRenderer.DrawText(g, l.Text, _titleFont, new Rectangle(42, l.Y, width, l.Height), Color.Black, TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+                    g.DrawString(l.Text, _titleFont, Brushes.Black, new RectangleF(42, l.Y, width, l.Height + 4));
                 }
                 else
                 {
                     int x = 50 + l.Level * 16;
                     TextRenderer.DrawText(g, "•", _textFont, new Point(x - 10, l.Y), Color.Black);
-                    TextRenderer.DrawText(g, l.Text, _textFont, new Rectangle(x, l.Y, Math.Max(30, width - 16 * (l.Level + 1)), l.Height), Color.Black, TextFormatFlags.WordBreak | TextFormatFlags.NoPrefix);
+                    g.DrawString(l.Text, _textFont, Brushes.Black, new RectangleF(x, l.Y, Math.Max(30, width - 16 * (l.Level + 1)), l.Height + 4));
                 }
             }
         }
@@ -268,8 +268,6 @@ namespace BenteOffice.Presentation.UI
             if (line != null) { var h = SlideClicked; if (h != null) h(this, line.Slide); }
         }
 
-        protected override void OnScroll(ScrollEventArgs se) { base.OnScroll(se); Invalidate(); }
-        protected override void OnMouseWheel(MouseEventArgs e) { base.OnMouseWheel(e); Invalidate(); }
     }
 
     /// <summary>Notizenbereich unter der Folie mit Aufforderungstext.</summary>
