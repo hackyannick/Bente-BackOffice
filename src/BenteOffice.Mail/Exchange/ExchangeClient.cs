@@ -158,13 +158,21 @@ namespace BenteOffice.Mail.Exchange
                 PreAuthenticate = false
             };
             // Anmeldeverfahren: "Automatisch" = Negotiate, nach Kerberos-Fehler ("kein Domänencontroller") NTLM
-            string scheme = null;
-            if (Account.AuthMethod == AuthChoice.Ntlm || (Account.AuthMethod == AuthChoice.Auto && Account.NtlmFallback)) scheme = "NTLM";
-            else if (Account.AuthMethod == AuthChoice.Basic) scheme = "Basic";
+            // "Automatisch" nach Kerberos-Fehler: alles außer Negotiate erlauben (NTLM oder Basic,
+            // je nachdem was der Server bzw. ein vorgeschalteter Proxy anbietet).
+            string[] schemes = null;
+            if (Account.AuthMethod == AuthChoice.Ntlm) schemes = new[] { "NTLM" };
+            else if (Account.AuthMethod == AuthChoice.Basic) schemes = new[] { "Basic" };
+            else if (Account.NtlmFallback) schemes = new[] { "NTLM", "Basic" };
+
+            // Basic nach der ersten erfolgreichen Anmeldung gleich mitsenden (spart je Anfrage
+            // eine 401-Rückfrage); für NTLM/Negotiate ignoriert .NET diese Einstellung.
+            s.PreAuthenticate = true;
 
             if (Account.UseWindowsCredentials)
             {
-                if (scheme == "NTLM") s.Credentials = new WebCredentials(new SchemeCredentials(CredentialCache.DefaultNetworkCredentials, "NTLM"));
+                // Mit der Windows-Anmeldung ist nur NTLM/Negotiate möglich (kein Kennwort für Basic)
+                if (schemes != null && schemes.Contains("NTLM")) s.Credentials = new WebCredentials(new SchemeCredentials(CredentialCache.DefaultNetworkCredentials, "NTLM"));
                 else s.UseDefaultCredentials = true;
             }
             else
@@ -180,8 +188,7 @@ namespace BenteOffice.Mail.Exchange
                 var nc = string.IsNullOrEmpty(domain)
                     ? new NetworkCredential(user, Account.Password ?? "")
                     : new NetworkCredential(user, Account.Password ?? "", domain);
-                s.Credentials = scheme == null ? new WebCredentials(nc) : new WebCredentials(new SchemeCredentials(nc, scheme));
-                if (scheme == "Basic") s.PreAuthenticate = true;
+                s.Credentials = schemes == null ? new WebCredentials(nc) : new WebCredentials(new SchemeCredentials(nc, schemes));
             }
             if (Account.EnableTrace)
             {
@@ -863,17 +870,19 @@ namespace BenteOffice.Mail.Exchange
     internal class SchemeCredentials : ICredentials
     {
         private readonly NetworkCredential _credential;
-        private readonly string _scheme;
+        private readonly string[] _schemes;
 
-        public SchemeCredentials(NetworkCredential credential, string scheme)
+        public SchemeCredentials(NetworkCredential credential, params string[] schemes)
         {
             _credential = credential;
-            _scheme = scheme;
+            _schemes = schemes ?? new string[0];
         }
 
         public NetworkCredential GetCredential(Uri uri, string authType)
         {
-            return string.Equals(authType, _scheme, StringComparison.OrdinalIgnoreCase) ? _credential : null;
+            foreach (var s in _schemes)
+                if (string.Equals(authType, s, StringComparison.OrdinalIgnoreCase)) return _credential;
+            return null;
         }
     }
 
