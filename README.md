@@ -77,7 +77,7 @@ Das Setup ist nicht digital signiert. Beim ersten Start kann Windows SmartScreen
 
 Benötigt wird zusätzlich [NSIS 3](https://nsis.sourceforge.io).
 
-- **Windows:** `installer\build-installer.cmd 1.0.0`
+- **Windows:** `installer\build-installer.cmd` per Doppelklick oder mit Versionsnummer (`installer\build-installer.cmd 1.0.8`). Das Skript prüft, ob .NET SDK und NSIS 3 vorhanden sind, und schreibt ein Protokoll nach `installer\build.log`.
 - **Linux:** `installer/build-installer.sh 1.0.0` (Pakete `dotnet-sdk-8.0` und `nsis`)
 
 Das Ergebnis liegt in `installer\output\`.

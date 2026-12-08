@@ -3,7 +3,7 @@
 # Voraussetzungen: .NET SDK, makensis (Paket "nsis").
 set -e
 cd "$(dirname "$0")/.."
-VERSION="${1:-1.0.7}"
+VERSION="${1:-1.0.8}"
 
 dotnet build BenteOffice.sln -c Release -p:Version="$VERSION" -nologo -v q
 
@@ -19,5 +19,5 @@ cp -r src/BenteOffice.Presentation/bin/Release/. dist/Praesentation/
 find dist \( -name '*.pdb' -o -name '*.xml' \) -delete
 
 mkdir -p installer/output
-makensis -V2 -DVERSION="$VERSION" installer/BenteOffice.nsi
+makensis -V2 -INPUTCHARSET UTF8 -DVERSION="$VERSION" installer/BenteOffice.nsi
 ls -l installer/output/

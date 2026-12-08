@@ -484,3 +484,4 @@ $RECYCLE.BIN/
 *.swp
 dist/
 installer/output/
+installer/build.log

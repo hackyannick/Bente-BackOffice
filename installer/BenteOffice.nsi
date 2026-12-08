@@ -1,4 +1,4 @@
-; ---------------------------------------------------------------------------
+﻿; ---------------------------------------------------------------------------
 ;  Bente Office – Setup
 ;  Erstellen:  makensis installer\BenteOffice.nsi   (vorher den Ordner dist\ bauen,
 ;              am einfachsten mit installer\build-installer.cmd bzw. .sh)
@@ -14,7 +14,7 @@ SetCompressor /SOLID lzma
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.0.7"
+  !define VERSION "1.0.8"
 !endif
 !define APPNAME     "Bente Office"
 !define PUBLISHER   "Hack-DV"
