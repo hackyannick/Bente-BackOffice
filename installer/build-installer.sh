@@ -3,7 +3,7 @@
 # Voraussetzungen: .NET SDK, makensis (Paket "nsis").
 set -e
 cd "$(dirname "$0")/.."
-VERSION="${1:-1.0.4}"
+VERSION="${1:-1.0.5}"
 
 dotnet build BenteOffice.sln -c Release -p:Version="$VERSION" -nologo -v q
 

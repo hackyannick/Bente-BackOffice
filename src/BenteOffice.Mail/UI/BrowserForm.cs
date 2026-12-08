@@ -40,7 +40,6 @@ namespace BenteOffice.Mail.UI
         public List<Cookie> CapturedCookies { get; private set; }
 
         private static Task<CoreWebView2Environment> _environment;
-        private static bool _loaderInitialized;
 
         public BrowserForm(string startUrl) : this(startUrl, null, null) { }
 
@@ -115,63 +114,138 @@ namespace BenteOffice.Mail.UI
         // WebView2 initialisieren
         // ------------------------------------------------------------------
 
-        /// <summary>Teilt WebView2 mit, wo WebView2Loader.dll für die aktuelle Prozessarchitektur liegt.</summary>
-        private static void InitializeLoader()
+        // Die WebView2-Bibliothek sucht WebView2Loader.dll selbst im passenden Unterordner
+        // runtimes\win-x64|x86|arm64\native – daher wird hier bewusst kein Pfad vorgegeben.
+
+        private static string LogPath { get { return Path.Combine(AppPaths.DataDirectory, "webview2.log"); } }
+
+        /// <summary>Protokoll für die Fehlersuche (%APPDATA%\BenteOffice\webview2.log).</summary>
+        private static void Log(string text)
         {
-            if (_loaderInitialized) return;
-            _loaderInitialized = true;
             try
             {
-                var arch = Environment.Is64BitProcess ? "win-x64" : "win-x86";
-                var dir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "runtimes", arch, "native");
-                if (File.Exists(Path.Combine(dir, "WebView2Loader.dll")))
-                    CoreWebView2Environment.SetLoaderDllFolderPath(dir);
+                var fi = new FileInfo(LogPath);
+                if (fi.Exists && fi.Length > 512 * 1024) fi.Delete();
+                File.AppendAllText(LogPath, DateTime.Now.ToString("yyyy-MM-dd HH:mm:ss") + "  " + text + Environment.NewLine);
             }
-            catch
+            catch { }
+        }
+
+        private static string Describe(Exception ex)
+        {
+            var parts = new List<string>();
+            for (var e = ex; e != null; e = e.InnerException)
+                parts.Add(e.GetType().Name + " (0x" + e.HResult.ToString("X8") + "): " + e.Message);
+            return string.Join(" -> ", parts);
+        }
+
+        private static string Environment64Info
+        {
+            get
             {
-                // Loader liegt evtl. neben der EXE oder wurde bereits geladen
+                string arch;
+                try { arch = System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture.ToString(); } catch { arch = Environment.Is64BitProcess ? "64-Bit" : "32-Bit"; }
+                return "Prozess " + arch + ", Windows " + Environment.OSVersion.Version + ", Ordner " + AppDomain.CurrentDomain.BaseDirectory;
             }
         }
 
         /// <summary>Gemeinsame Browser-Umgebung; Profil unter %LOCALAPPDATA%\BenteOffice\WebView2.</summary>
         private static Task<CoreWebView2Environment> GetEnvironment()
         {
-            if (_environment == null || _environment.IsFaulted)
+            if (_environment == null || _environment.IsFaulted || _environment.IsCanceled)
             {
-                InitializeLoader();
                 var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BenteOffice", "WebView2");
                 Directory.CreateDirectory(folder);
+                Log("Browser-Umgebung wird erstellt. " + Environment64Info + ", Profil " + folder);
                 var options = new CoreWebView2EnvironmentOptions { Language = "de-DE" };
                 _environment = CoreWebView2Environment.CreateAsync(null, folder, options);
             }
             return _environment;
         }
 
-        /// <summary>Prüft, ob die WebView2-Laufzeit (Microsoft Edge) installiert ist.</summary>
+        /// <summary>Installierte WebView2-Version laut Registrierung (unabhängig von der Bibliothek).</summary>
+        private static string RegistryRuntimeVersion()
+        {
+            const string key = @"Microsoft\EdgeUpdate\Clients\{F3017226-FE2A-4295-8BDF-00C3A9A7E4C5}";
+            var candidates = new[]
+            {
+                new { Hive = Microsoft.Win32.RegistryHive.LocalMachine, View = Microsoft.Win32.RegistryView.Registry32, Path = @"SOFTWARE\" + key },
+                new { Hive = Microsoft.Win32.RegistryHive.LocalMachine, View = Microsoft.Win32.RegistryView.Registry64, Path = @"SOFTWARE\" + key },
+                new { Hive = Microsoft.Win32.RegistryHive.CurrentUser, View = Microsoft.Win32.RegistryView.Default, Path = @"Software\" + key }
+            };
+            foreach (var c in candidates)
+            {
+                try
+                {
+                    using (var root = Microsoft.Win32.RegistryKey.OpenBaseKey(c.Hive, c.View))
+                    using (var k = root.OpenSubKey(c.Path))
+                    {
+                        var pv = k != null ? k.GetValue("pv") as string : null;
+                        if (!string.IsNullOrEmpty(pv) && pv != "0.0.0.0") return pv;
+                    }
+                }
+                catch { }
+            }
+            return null;
+        }
+
+        private static string _lastError;
+
+        /// <summary>
+        /// Prüft, ob die WebView2-Laufzeit (Microsoft Edge) vorhanden ist. Gibt nur dann false zurück,
+        /// wenn sie sicher fehlt; bei anderen Fehlern wird der Start trotzdem versucht, damit die
+        /// eigentliche Fehlermeldung sichtbar wird.
+        /// </summary>
         public static bool IsRuntimeAvailable(out string version)
         {
             version = null;
+            _lastError = null;
+            var regVersion = RegistryRuntimeVersion();
             try
             {
-                InitializeLoader();
                 version = CoreWebView2Environment.GetAvailableBrowserVersionString();
-                return !string.IsNullOrEmpty(version);
+                Log("WebView2-Version laut Bibliothek: " + (version ?? "(leer)") + ", laut Registrierung: " + (regVersion ?? "(keine)") + ". " + Environment64Info);
+                if (!string.IsNullOrEmpty(version)) return true;
+                version = regVersion;
+                return regVersion != null;
             }
-            catch
+            catch (WebView2RuntimeNotFoundException ex)
             {
-                return false;
+                Log("WebView2 laut Bibliothek nicht gefunden: " + Describe(ex) + ". Registrierung: " + (regVersion ?? "(keine)"));
+                _lastError = Describe(ex);
+                version = regVersion;
+                // Registrierung meldet eine Installation: trotzdem versuchen (Fehler wird dann angezeigt)
+                return regVersion != null;
+            }
+            catch (Exception ex)
+            {
+                // z. B. WebView2Loader.dll nicht ladbar – nicht als "fehlt" melden, sondern Start versuchen
+                Log("Fehler bei der WebView2-Prüfung: " + Describe(ex) + ". Registrierung: " + (regVersion ?? "(keine)") + ". " + Environment64Info);
+                _lastError = Describe(ex);
+                version = regVersion;
+                return true;
             }
         }
 
         public static void ShowRuntimeMissing(IWin32Window owner)
         {
-            if (MessageBox.Show(owner,
-                    "Für den integrierten Browser wird die „Microsoft Edge WebView2-Runtime“ benötigt.\n\n" +
-                    "Unter Windows 10 und 11 ist sie meist bereits installiert. Soll die Download-Seite von Microsoft geöffnet werden?",
-                    "Bente Browser", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+            var text = "Für den integrierten Browser wird die „Microsoft Edge WebView2-Runtime“ benötigt; sie wurde nicht gefunden.\n\n";
+            if (_lastError != null) text += "Technische Angabe: " + _lastError + "\n\n";
+            text += "Soll die Download-Seite von Microsoft geöffnet werden?\n\n(Protokoll: " + LogPath + ")";
+            if (MessageBox.Show(owner, text, "Bente Browser", MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
             {
                 try { System.Diagnostics.Process.Start("https://go.microsoft.com/fwlink/p/?LinkId=2124703"); } catch { }
             }
+        }
+
+        private static void ShowStartError(IWin32Window owner, Exception ex)
+        {
+            Log("Browser konnte nicht gestartet werden: " + Describe(ex) + ". " + Environment64Info);
+            MessageBox.Show(owner,
+                "Der integrierte Browser konnte nicht gestartet werden.\n\n" + Describe(ex) +
+                "\n\nInstallierte WebView2-Version laut Registrierung: " + (RegistryRuntimeVersion() ?? "keine") +
+                "\n\nProtokoll: " + LogPath,
+                "Bente Browser", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
 
         protected override async void OnShown(EventArgs e)
@@ -182,20 +256,24 @@ namespace BenteOffice.Mail.UI
                 var env = await GetEnvironment();
                 await _web.EnsureCoreWebView2Async(env);
             }
-            catch (WebView2RuntimeNotFoundException)
+            catch (WebView2RuntimeNotFoundException ex)
             {
-                ShowRuntimeMissing(this);
+                _lastError = Describe(ex);
+                Log("Start: WebView2 nicht gefunden: " + _lastError);
+                if (RegistryRuntimeVersion() != null) ShowStartError(this, ex);
+                else ShowRuntimeMissing(this);
                 DialogResult = DialogResult.Cancel;
                 Close();
                 return;
             }
             catch (Exception ex)
             {
-                Ui.Error(this, "Der Browser konnte nicht gestartet werden.", ex);
+                ShowStartError(this, ex);
                 DialogResult = DialogResult.Cancel;
                 Close();
                 return;
             }
+            Log("Browser gestartet (WebView2 " + _web.CoreWebView2.Environment.BrowserVersionString + ").");
 
             Core.Settings.IsStatusBarEnabled = false;
             Core.Settings.AreDevToolsEnabled = true;
