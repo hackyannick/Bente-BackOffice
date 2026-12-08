@@ -157,9 +157,15 @@ namespace BenteOffice.Mail.Exchange
                 Timeout = 120000,
                 PreAuthenticate = false
             };
+            // Anmeldeverfahren: "Automatisch" = Negotiate, nach Kerberos-Fehler ("kein Domänencontroller") NTLM
+            string scheme = null;
+            if (Account.AuthMethod == AuthChoice.Ntlm || (Account.AuthMethod == AuthChoice.Auto && Account.NtlmFallback)) scheme = "NTLM";
+            else if (Account.AuthMethod == AuthChoice.Basic) scheme = "Basic";
+
             if (Account.UseWindowsCredentials)
             {
-                s.UseDefaultCredentials = true;
+                if (scheme == "NTLM") s.Credentials = new WebCredentials(new SchemeCredentials(CredentialCache.DefaultNetworkCredentials, "NTLM"));
+                else s.UseDefaultCredentials = true;
             }
             else
             {
@@ -171,9 +177,11 @@ namespace BenteOffice.Mail.Exchange
                     domain = user.Substring(0, bs);
                     user = user.Substring(bs + 1);
                 }
-                s.Credentials = string.IsNullOrEmpty(domain)
-                    ? new WebCredentials(user, Account.Password ?? "")
-                    : new WebCredentials(user, Account.Password ?? "", domain);
+                var nc = string.IsNullOrEmpty(domain)
+                    ? new NetworkCredential(user, Account.Password ?? "")
+                    : new NetworkCredential(user, Account.Password ?? "", domain);
+                s.Credentials = scheme == null ? new WebCredentials(nc) : new WebCredentials(new SchemeCredentials(nc, scheme));
+                if (scheme == "Basic") s.PreAuthenticate = true;
             }
             if (Account.EnableTrace)
             {
@@ -192,6 +200,41 @@ namespace BenteOffice.Mail.Exchange
 
         /// <summary>Verbindet mit Exchange (Autodiscover oder feste URL) und ermittelt die Serverversion.</summary>
         public void Connect(Action<string> progress = null)
+        {
+            try
+            {
+                ConnectCore(progress);
+            }
+            catch (Exception ex) when (Account.AuthMethod == AuthChoice.Auto && !Account.NtlmFallback && IsNoAuthorityError(ex))
+            {
+                // Negotiate wollte Kerberos nutzen, der Domänencontroller der Exchange-Domäne ist aber
+                // nicht erreichbar (z. B. Zugriff von außen über einen Proxy) -> wie Outlook auf NTLM ausweichen
+                Report(progress, "Kerberos nicht möglich – Anmeldung mit NTLM ...");
+                Account.NtlmFallback = true;
+                Service = null;
+                ConnectCore(progress);
+            }
+        }
+
+        /// <summary>SEC_E_NO_AUTHENTICATING_AUTHORITY: kein Domänencontroller für die Anmeldung erreichbar.</summary>
+        public static bool IsNoAuthorityError(Exception ex)
+        {
+            for (var e = ex; e != null; e = e.InnerException)
+            {
+                var w = e as System.ComponentModel.Win32Exception;
+                if (w != null && (w.NativeErrorCode == unchecked((int)0x80090311) || w.ErrorCode == unchecked((int)0x80090311))) return true;
+                if (e.HResult == unchecked((int)0x80090311)) return true;
+                var m = e.Message ?? "";
+                if (m.IndexOf("Domänencontroller", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    m.IndexOf("domain controller", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    m.IndexOf("authority could be contacted", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    m.IndexOf("Autorität", StringComparison.OrdinalIgnoreCase) >= 0 && m.IndexOf("Authentifizierung", StringComparison.OrdinalIgnoreCase) >= 0)
+                    return true;
+            }
+            return false;
+        }
+
+        private void ConnectCore(Action<string> progress)
         {
             ConfigureNetwork(Account.IgnoreCertificateErrors);
 
@@ -811,6 +854,27 @@ namespace BenteOffice.Mail.Exchange
         public OofSettings GetOof() { return Service.GetUserOofSettings(Account.EmailAddress); }
 
         public void SetOof(OofSettings settings) { Service.SetUserOofSettings(Account.EmailAddress, settings); }
+    }
+
+    /// <summary>
+    /// Liefert die Anmeldedaten nur für ein bestimmtes Verfahren (z. B. "NTLM"); für andere vom Server
+    /// angebotene Verfahren (Negotiate/Kerberos) gibt es nichts, sodass HttpWebRequest das gewünschte nutzt.
+    /// </summary>
+    internal class SchemeCredentials : ICredentials
+    {
+        private readonly NetworkCredential _credential;
+        private readonly string _scheme;
+
+        public SchemeCredentials(NetworkCredential credential, string scheme)
+        {
+            _credential = credential;
+            _scheme = scheme;
+        }
+
+        public NetworkCredential GetCredential(Uri uri, string authType)
+        {
+            return string.Equals(authType, _scheme, StringComparison.OrdinalIgnoreCase) ? _credential : null;
+        }
     }
 
     /// <summary>Schreibt das EWS-Protokoll in eine Datei (Fehlersuche).</summary>

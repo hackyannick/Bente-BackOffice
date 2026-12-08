@@ -16,7 +16,7 @@ cd /d "%~dp0.."
 set "ROOT=%CD%"
 set "LOG=%ROOT%\installer\build.log"
 set "VERSION=%~1"
-if "%VERSION%"=="" set "VERSION=1.0.9"
+if "%VERSION%"=="" set "VERSION=1.0.10"
 
 echo Bente Office %VERSION% - Setup wird erstellt
 echo Protokoll: %LOG%

@@ -12,6 +12,16 @@ namespace BenteOffice.Mail.Exchange
         Exchange2013 = 4
     }
 
+    /// <summary>Anmeldeverfahren gegenüber Exchange (IIS).</summary>
+    public enum AuthChoice
+    {
+        /// <summary>Negotiate (Kerberos/NTLM); ist kein Domänencontroller erreichbar, automatisch NTLM.</summary>
+        Auto = 0,
+        Ntlm = 1,
+        /// <summary>Standardauthentifizierung – nur über HTTPS verwenden.</summary>
+        Basic = 2
+    }
+
     /// <summary>Kontoeinstellungen für die Exchange-Verbindung (gespeichert in %APPDATA%\BenteOffice\mail.xml).</summary>
     public class AccountSettings
     {
@@ -26,6 +36,10 @@ namespace BenteOffice.Mail.Exchange
         public bool IgnoreCertificateErrors { get; set; }
         public ServerVersionChoice Version { get; set; }
         public bool EnableTrace { get; set; }
+
+        public AuthChoice AuthMethod { get; set; }
+        /// <summary>Wurde bei "Automatisch" bereits auf NTLM ausgewichen (kein Domänencontroller erreichbar)?</summary>
+        public bool NtlmFallback { get; set; }
 
         /// <summary>Vor dem Zugriff auf Exchange am Webportal anmelden (z. B. Ory vor NGINX).</summary>
         public bool PreAuthEnabled { get; set; }
@@ -58,6 +72,8 @@ namespace BenteOffice.Mail.Exchange
                 Version = (ServerVersionChoice)s.GetInt("Account.Version", 0),
                 DetectedVersion = (ServerVersionChoice)s.GetInt("Account.DetectedVersion", 0),
                 EnableTrace = s.GetBool("Account.Trace"),
+                AuthMethod = (AuthChoice)s.GetInt("Account.AuthMethod", 0),
+                NtlmFallback = s.GetBool("Account.NtlmFallback"),
                 PreAuthEnabled = s.GetBool("Account.PreAuth"),
                 PreAuthUrl = s.Get("Account.PreAuthUrl"),
                 PreAuthCookieNames = s.Get("Account.PreAuthCookies")
@@ -78,6 +94,8 @@ namespace BenteOffice.Mail.Exchange
             s.SetInt("Account.Version", (int)Version);
             s.SetInt("Account.DetectedVersion", (int)DetectedVersion);
             s.SetBool("Account.Trace", EnableTrace);
+            s.SetInt("Account.AuthMethod", (int)AuthMethod);
+            s.SetBool("Account.NtlmFallback", NtlmFallback);
             s.SetBool("Account.PreAuth", PreAuthEnabled);
             s.Set("Account.PreAuthUrl", PreAuthUrl);
             s.Set("Account.PreAuthCookies", PreAuthCookieNames);

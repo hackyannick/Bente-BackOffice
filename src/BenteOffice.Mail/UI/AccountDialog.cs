@@ -30,6 +30,7 @@ namespace BenteOffice.Mail.UI
         private readonly Button _portalLogout = new Button { Text = "A&bmelden", Width = 90, Height = 23 };
         private readonly Label _portalState = new Label { AutoSize = true, ForeColor = Color.DimGray };
         private readonly SettingsStore _store;
+        private readonly ComboBox _auth = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList };
 
         public AccountSettings Account { get; private set; }
 
@@ -42,7 +43,7 @@ namespace BenteOffice.Mail.UI
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
             StartPosition = firstRun ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent;
-            ClientSize = new Size(560, 700);
+            ClientSize = new Size(560, 728);
             ShowInTaskbar = firstRun;
 
             var head = new GradientPanel { Dock = DockStyle.Top, Height = 58, Style = GradientPanel.GradientStyle.Header };
@@ -66,13 +67,14 @@ namespace BenteOffice.Mail.UI
             row("E-Mail-Adresse:", _email, 340);
             y += 16;
 
-            Controls.Add(Group("Anmeldeinformationen", 8, y - 6, 540, 136));
+            Controls.Add(Group("Anmeldeinformationen", 8, y - 6, 540, 164));
             y += 14;
             row("Benutzername:", _user, 340);
             Controls.Add(new Label { Text = "z. B. FIRMA\\max oder max@firma.local", Location = new Point(190, y - 6), AutoSize = true, ForeColor = Color.Gray });
             y += 10;
             row("Domäne (optional):", _domain, 160);
             row("Kennwort:", _password, 200);
+            row("Anmeldeverfahren:", _auth, 300);
             _windowsAuth.Location = new Point(190, y); Controls.Add(_windowsAuth); y += 34;
 
             Controls.Add(Group("Server", 8, y - 6, 540, 150));
@@ -123,6 +125,9 @@ namespace BenteOffice.Mail.UI
             _version.SelectedIndex = (int)account.Version;
             _ignoreCert.Checked = account.IgnoreCertificateErrors;
             _trace.Checked = account.EnableTrace;
+            _auth.Items.AddRange(new object[] { "Automatisch (Negotiate, bei Bedarf NTLM)", "NTLM", "Standard (Basic, nur über HTTPS)" });
+            _auth.SelectedIndex = Math.Max(0, Math.Min(2, (int)account.AuthMethod));
+            new ToolTip().SetToolTip(_auth, "„Automatisch“ weicht auf NTLM aus, wenn Windows keinen Domänencontroller der Exchange-Domäne erreicht.");
             _preAuth.Checked = account.PreAuthEnabled;
             _preAuthUrl.Text = account.PreAuthUrl;
             _preAuthCookies.Text = account.PreAuthCookieNames;
@@ -229,6 +234,9 @@ namespace BenteOffice.Mail.UI
             Account.Version = (ServerVersionChoice)_version.SelectedIndex;
             Account.IgnoreCertificateErrors = _ignoreCert.Checked;
             Account.EnableTrace = _trace.Checked;
+            var auth = (AuthChoice)Math.Max(0, _auth.SelectedIndex);
+            if (auth != Account.AuthMethod) Account.NtlmFallback = false;
+            Account.AuthMethod = auth;
             Account.PreAuthEnabled = _preAuth.Checked;
             Account.PreAuthUrl = _preAuthUrl.Text.Trim();
             Account.PreAuthCookieNames = _preAuthCookies.Text.Trim();

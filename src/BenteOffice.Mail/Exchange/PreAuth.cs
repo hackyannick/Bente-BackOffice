@@ -132,6 +132,8 @@ namespace BenteOffice.Mail.Exchange
         /// </summary>
         public static bool IsPortalBlock(Exception ex)
         {
+            // Kerberos/Domänencontroller-Fehler kommt von Windows, nicht vom Portal
+            if (ExchangeClient.IsNoAuthorityError(ex)) return false;
             for (var e = ex; e != null; e = e.InnerException)
             {
                 var we = e as WebException;
