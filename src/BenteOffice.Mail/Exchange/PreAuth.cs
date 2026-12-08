@@ -141,13 +141,23 @@ namespace BenteOffice.Mail.Exchange
                 if (resp != null)
                 {
                     int code = (int)resp.StatusCode;
-                    if (code == 302 || code == 303 || code == 307 || code == 401 || code == 403) return true;
+                    if (code == 302 || code == 303 || code == 307 || code == 403) return true;
+                    if (code == 401)
+                    {
+                        // Exchange schickt bei 401 immer WWW-Authenticate (Anmeldung fehlgeschlagen).
+                        // Ein 401 ohne diesen Header stammt vom Gate (z. B. nginx "@gate_expired").
+                        string auth = null;
+                        try { auth = resp.Headers["WWW-Authenticate"]; } catch { }
+                        return string.IsNullOrEmpty(auth);
+                    }
                 }
                 if (e is XmlException) return true;
                 var m = e.Message ?? "";
-                if (m.Contains("(302)") || m.Contains("(303)") || m.Contains("(307)") || m.Contains("(401)") || m.Contains("(403)") ||
+                if (m.Contains("(302)") || m.Contains("(303)") || m.Contains("(307)") || m.Contains("(403)") ||
+                    m.IndexOf("gate_session_expired", StringComparison.OrdinalIgnoreCase) >= 0 ||
                     m.IndexOf("valid XML", StringComparison.OrdinalIgnoreCase) >= 0 || m.IndexOf("gültige XML", StringComparison.OrdinalIgnoreCase) >= 0 ||
-                    m.IndexOf("Content type", StringComparison.OrdinalIgnoreCase) >= 0 || m.IndexOf("text/html", StringComparison.OrdinalIgnoreCase) >= 0)
+                    m.IndexOf("Content type", StringComparison.OrdinalIgnoreCase) >= 0 || m.IndexOf("text/html", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    m.IndexOf("application/json", StringComparison.OrdinalIgnoreCase) >= 0)
                     return true;
             }
             return false;

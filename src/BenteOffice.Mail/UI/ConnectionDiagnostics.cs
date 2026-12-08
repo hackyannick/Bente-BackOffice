@@ -61,6 +61,7 @@ namespace BenteOffice.Mail.UI
             sb.AppendLine("- Kein \"Basic\" in WWW-Authenticate: Standardauthentifizierung ist für das EWS-Verzeichnis nicht aktiviert.");
             sb.AppendLine("- Scheitert nur 3)/4): NTLM/Kerberos braucht eine dauerhafte Verbindung; NGINX benötigt dafür keepalive zum Upstream bzw. NGINX Plus \"ntlm\".");
             sb.AppendLine("- \"Server: nginx\" ohne IIS-Header (X-Powered-By/X-FEServer) bedeutet: die Antwort stammt vom Proxy, nicht von Exchange.");
+            sb.AppendLine("- 404 bei EWS: Der Pfad ist im Proxy gesperrt (Blockliste). 401 ohne WWW-Authenticate: die Gate-Sitzung fehlt oder ist abgelaufen.");
             return sb.ToString();
         }
 
