@@ -11,11 +11,28 @@
   </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Microsoft.Exchange.WebServices" Version="2.2.0" />
-    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
+    <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" GeneratePathProperty="true" />
     <Reference Include="System.Security" />
     <Reference Include="Microsoft.CSharp" />
   </ItemGroup>
   <ItemGroup>
     <None Update="App.config" CopyToOutputDirectory="Never" />
   </ItemGroup>
+  <!--
+    WebView2Loader.dll für alle Architekturen selbst kopieren: Die Regeln des WebView2-Pakets
+    wählen je nach Build-Rechner (z. B. NETCoreSdkRuntimeIdentifier=win-x64) unterschiedliche
+    Dateien aus. So liegt unter Windows und Linux immer runtimes\win-{x86,x64,arm64}\native vor.
+  -->
+  <PropertyGroup>
+    <WebView2NeverCopyLoaderDllToOutputDirectory>true</WebView2NeverCopyLoaderDllToOutputDirectory>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x86\native\WebView2Loader.dll" Link="runtimes\win-x86\native\WebView2Loader.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-x64\native\WebView2Loader.dll" Link="runtimes\win-x64\native\WebView2Loader.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <None Include="$(PkgMicrosoft_Web_WebView2)\runtimes\win-arm64\native\WebView2Loader.dll" Link="runtimes\win-arm64\native\WebView2Loader.dll" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+  </ItemGroup>
+  <Target Name="CheckWebView2Loader" AfterTargets="Build">
+    <Error Condition="!Exists('$(OutDir)runtimes\win-x64\native\WebView2Loader.dll') Or !Exists('$(OutDir)runtimes\win-x86\native\WebView2Loader.dll') Or !Exists('$(OutDir)runtimes\win-arm64\native\WebView2Loader.dll')"
+           Text="WebView2Loader.dll fehlt im Ausgabeordner ($(OutDir)runtimes\win-*\native)." />
+  </Target>
 </Project>

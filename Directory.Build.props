@@ -6,7 +6,7 @@
     <Company>Hack-DV</Company>
     <Copyright>© Hack-DV</Copyright>
     <Product>Bente Office</Product>
-    <Version>1.0.8</Version>
+    <Version>1.0.9</Version>
     <AppendTargetFrameworkToOutputPath>false</AppendTargetFrameworkToOutputPath>
     <GenerateDocumentationFile>false</GenerateDocumentationFile>
   </PropertyGroup>

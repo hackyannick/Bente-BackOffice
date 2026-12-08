@@ -11,11 +11,12 @@ rem  Aufruf: Doppelklick oder  installer\build-installer.cmd [Version]
 rem  Ein Protokoll wird nach installer\build.log geschrieben.
 rem ------------------------------------------------------------------
 setlocal EnableExtensions
+chcp 65001 >nul
 cd /d "%~dp0.."
 set "ROOT=%CD%"
 set "LOG=%ROOT%\installer\build.log"
 set "VERSION=%~1"
-if "%VERSION%"=="" set "VERSION=1.0.8"
+if "%VERSION%"=="" set "VERSION=1.0.9"
 
 echo Bente Office %VERSION% - Setup wird erstellt
 echo Protokoll: %LOG%
@@ -79,6 +80,25 @@ xcopy /e /i /y /q "%ROOT%\src\BenteOffice.Calc\bin\Release\*"         "%ROOT%\di
 xcopy /e /i /y /q "%ROOT%\src\BenteOffice.Presentation\bin\Release\*" "%ROOT%\dist\Praesentation\" >> "%LOG%" 2>&1 || goto :copyerror
 xcopy /e /i /y /q "%ROOT%\src\BenteOffice.Mail\bin\Release\*"         "%ROOT%\dist\Mail\"          >> "%LOG%" 2>&1 || goto :copyerror
 del /s /q "%ROOT%\dist\*.pdb" "%ROOT%\dist\*.xml" >nul 2>&1
+
+rem WebView2Loader.dll muss fuer jede Architektur im Unterordner liegen (sonst Fehler im Browser)
+set "NUGETDIR=%NUGET_PACKAGES%"
+if "%NUGETDIR%"=="" set "NUGETDIR=%USERPROFILE%\.nuget\packages"
+for %%a in (x64 x86 arm64) do (
+  if not exist "%ROOT%\dist\Mail\runtimes\win-%%a\native\WebView2Loader.dll" (
+    echo Hinweis: WebView2Loader.dll ^(%%a^) fehlt im Build - wird aus dem NuGet-Cache ergaenzt.
+    echo Hinweis: WebView2Loader %%a aus NuGet-Cache >> "%LOG%"
+    if not exist "%ROOT%\dist\Mail\runtimes\win-%%a\native" mkdir "%ROOT%\dist\Mail\runtimes\win-%%a\native"
+    copy /y "%NUGETDIR%\microsoft.web.webview2\1.0.2903.40\runtimes\win-%%a\native\WebView2Loader.dll" "%ROOT%\dist\Mail\runtimes\win-%%a\native\" >> "%LOG%" 2>&1
+  )
+)
+del /q "%ROOT%\dist\Mail\WebView2Loader.dll" >nul 2>&1
+for %%a in (x64 x86 arm64) do (
+  if not exist "%ROOT%\dist\Mail\runtimes\win-%%a\native\WebView2Loader.dll" (
+    echo FEHLER: WebView2Loader.dll ^(%%a^) fehlt in dist\Mail\runtimes\win-%%a\native.
+    goto :error
+  )
+)
 
 rem ---------- Setup erstellen ----------
 echo [3/3] Setup wird erstellt ...
