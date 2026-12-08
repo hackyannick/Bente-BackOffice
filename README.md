@@ -154,7 +154,7 @@ Die normale Exchange-Anmeldung (Benutzername/Kennwort bzw. Windows-Anmeldung) bl
 
 - **Der Proxy ersetzt den `Authorization`-Header**, z. B. durch einen Oathkeeper-Mutator „header“/„id_token“ oder durch `proxy_set_header Authorization …`. Dann erreicht das Kennwort Exchange nie; OWA funktioniert trotzdem, weil es per Formular und Cookie anmeldet.
 - **NTLM über NGINX:** NTLM braucht mehrere Anfragen über dieselbe Verbindung. Das erfordert `keepalive` zum Upstream mit `proxy_http_version 1.1` und `proxy_set_header Connection ""`. Zuverlässig gelingt das erst mit NGINX Plus (`ntlm`).
-- **Blockliste in nginx:** nginx vergleicht Pfade mit Groß-/Kleinschreibung, IIS nicht. `location ^~ /ews/` sperrt `/EWS/` deshalb nicht. Eine fertige, korrigierte Konfiguration mit veröffentlichtem EWS-Endpunkt hinter dem Gate steht in `docs/nginx/ews-hinter-gate.conf`.
+- **Blockliste in nginx:** nginx vergleicht Pfade mit Groß-/Kleinschreibung, IIS nicht. `location ^~ /ews/` sperrt `/EWS/` deshalb nicht. Eine fertige, korrigierte Konfiguration mit veröffentlichtem EWS-Endpunkt hinter dem Gate steht in `docs/nginx/owa-gate-mit-ews.conf` (vollständige Site-Datei als Vorlage mit Platzhaltern, mit nginx getestet).
 - **Empfehlung:** Standardauthentifizierung für EWS aktivieren (Exchange-Verwaltungsshell: `Set-WebServicesVirtualDirectory -Identity "SERVER\EWS (Default Web Site)" -BasicAuthentication $true`) und in Bente Mail das Anmeldeverfahren „Standard (Basic)“ wählen. Die Verbindung ist durch HTTPS und die vorgeschaltete Ory-Anmeldung geschützt.
 Unter *Extras → Webbrowser* steht der Browser auch für normales Surfen bereit.
 
