@@ -14,7 +14,7 @@ SetCompressor /SOLID lzma
 !include "FileFunc.nsh"
 
 !ifndef VERSION
-  !define VERSION "1.0.6"
+  !define VERSION "1.0.7"
 !endif
 !define APPNAME     "Bente Office"
 !define PUBLISHER   "Hack-DV"
@@ -180,8 +180,15 @@ Section "-Grundinstallation" SecCore
 SectionEnd
 
 Section "Bente Text" SecText
+  ; Unterordner ausdrücklich anlegen (File /r erzeugt beim Bauen unter Linux keine Unterordner)
   SetOutPath "$INSTDIR\Text"
-  File /r "${DIST}\Text\*.*"
+  ; von älteren Setups versehentlich in den Programmordner entpackte Wörterbücher entfernen
+  Delete "$INSTDIR\Text\de_*.aff"
+  Delete "$INSTDIR\Text\de_*.dic"
+  Delete "$INSTDIR\Text\LIZENZ.txt"
+  File "${DIST}\Text\*.*"
+  SetOutPath "$INSTDIR\Text\Woerterbuecher"
+  File "${DIST}\Text\Woerterbuecher\*.*"
   !insertmacro MUI_STARTMENU_WRITE_BEGIN App
     CreateShortcut "$SMPROGRAMS\$StartMenuFolder\Bente Text.lnk" "$INSTDIR\Text\BenteText.exe" "" "$INSTDIR\Text\BenteText.exe" 0
   !insertmacro MUI_STARTMENU_WRITE_END
@@ -189,7 +196,7 @@ SectionEnd
 
 Section "Bente Tabelle" SecCalc
   SetOutPath "$INSTDIR\Tabelle"
-  File /r "${DIST}\Tabelle\*.*"
+  File "${DIST}\Tabelle\*.*"
   !insertmacro MUI_STARTMENU_WRITE_BEGIN App
     CreateShortcut "$SMPROGRAMS\$StartMenuFolder\Bente Tabelle.lnk" "$INSTDIR\Tabelle\BenteTabelle.exe" "" "$INSTDIR\Tabelle\BenteTabelle.exe" 0
   !insertmacro MUI_STARTMENU_WRITE_END
@@ -197,7 +204,7 @@ SectionEnd
 
 Section "Bente Präsentation" SecPres
   SetOutPath "$INSTDIR\Praesentation"
-  File /r "${DIST}\Praesentation\*.*"
+  File "${DIST}\Praesentation\*.*"
   !insertmacro MUI_STARTMENU_WRITE_BEGIN App
     CreateShortcut "$SMPROGRAMS\$StartMenuFolder\Bente Präsentation.lnk" "$INSTDIR\Praesentation\BentePraesentation.exe" "" "$INSTDIR\Praesentation\BentePraesentation.exe" 0
   !insertmacro MUI_STARTMENU_WRITE_END
@@ -205,7 +212,17 @@ SectionEnd
 
 Section "Bente Mail (Exchange 2010)" SecMail
   SetOutPath "$INSTDIR\Mail"
-  File /r "${DIST}\Mail\*.*"
+  ; ältere Setups haben WebView2Loader.dll (32 Bit) fälschlich hierher entpackt -> BadImageFormatException
+  Delete "$INSTDIR\Mail\WebView2Loader.dll"
+  File "${DIST}\Mail\*.*"
+  ; WebView2Loader.dll je Prozessorarchitektur (Unterordner ausdrücklich, siehe oben)
+  SetOutPath "$INSTDIR\Mail\runtimes\win-x64\native"
+  File "${DIST}\Mail\runtimes\win-x64\native\WebView2Loader.dll"
+  SetOutPath "$INSTDIR\Mail\runtimes\win-x86\native"
+  File "${DIST}\Mail\runtimes\win-x86\native\WebView2Loader.dll"
+  SetOutPath "$INSTDIR\Mail\runtimes\win-arm64\native"
+  File "${DIST}\Mail\runtimes\win-arm64\native\WebView2Loader.dll"
+  SetOutPath "$INSTDIR\Mail"
   Call CheckWebView2
   !insertmacro MUI_STARTMENU_WRITE_BEGIN App
     CreateShortcut "$SMPROGRAMS\$StartMenuFolder\Bente Mail.lnk" "$INSTDIR\Mail\BenteMail.exe" "" "$INSTDIR\Mail\BenteMail.exe" 0

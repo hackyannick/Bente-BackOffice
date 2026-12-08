@@ -196,6 +196,13 @@ namespace BenteOffice.Mail.UI
             if (!File.Exists(path))
             {
                 info.Add("FEHLT: " + path);
+                // Ersatz: passende Datei direkt im Programmordner
+                var alt = Path.Combine(baseDir, "WebView2Loader.dll");
+                if (File.Exists(alt) && DllMachine(alt) == arch) { path = alt; dir = baseDir.TrimEnd('\\'); info.Add("verwende " + alt); }
+            }
+            if (!File.Exists(path))
+            {
+                info.Add("kein passender WebView2Loader (" + arch + ") – bitte Bente Office neu installieren");
             }
             else
             {
