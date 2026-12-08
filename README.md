@@ -149,6 +149,12 @@ Wenn ein Reverse-Proxy (z. B. NGINX mit Ory Kratos/Oathkeeper) Exchange erst nac
 5. Läuft die Sitzung ab (Weiterleitung, 401/403 oder HTML statt Exchange-Antwort), öffnet Bente Mail das Anmeldefenster erneut. Manuell: *Extras → Am Webportal anmelden*.
 
 Die normale Exchange-Anmeldung (Benutzername/Kennwort bzw. Windows-Anmeldung) bleibt zusätzlich bestehen.
+
+**Wenn nach der Portal-Anmeldung „401 Nicht autorisiert“ kommt:** *Extras → Verbindungsdiagnose* (oder „Diagnose…“ im Kontodialog) zeigt für Anfragen ohne Anmeldung, mit Basic, mit NTLM und mit Negotiate, welche Anmeldeverfahren ankommen und ob die Antwort von NGINX oder von Exchange stammt. Häufige Ursachen:
+
+- **Der Proxy ersetzt den `Authorization`-Header**, z. B. durch einen Oathkeeper-Mutator „header“/„id_token“ oder durch `proxy_set_header Authorization …`. Dann erreicht das Kennwort Exchange nie; OWA funktioniert trotzdem, weil es per Formular und Cookie anmeldet.
+- **NTLM über NGINX:** NTLM braucht mehrere Anfragen über dieselbe Verbindung. Das erfordert `keepalive` zum Upstream mit `proxy_http_version 1.1` und `proxy_set_header Connection ""`. Zuverlässig gelingt das erst mit NGINX Plus (`ntlm`).
+- **Empfehlung:** Standardauthentifizierung für EWS aktivieren (Exchange-Verwaltungsshell: `Set-WebServicesVirtualDirectory -Identity "SERVER\EWS (Default Web Site)" -BasicAuthentication $true`) und in Bente Mail das Anmeldeverfahren „Standard (Basic)“ wählen. Die Verbindung ist durch HTTPS und die vorgeschaltete Ory-Anmeldung geschützt.
 Unter *Extras → Webbrowser* steht der Browser auch für normales Surfen bereit.
 
 Voraussetzung ist die **Microsoft Edge WebView2-Runtime**. Unter Windows 10 und 11 ist sie in der Regel vorinstalliert; sonst gibt es sie bei Microsoft (das Setup weist darauf hin).

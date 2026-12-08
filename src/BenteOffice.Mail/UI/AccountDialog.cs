@@ -43,7 +43,7 @@ namespace BenteOffice.Mail.UI
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = MinimizeBox = false;
             StartPosition = firstRun ? FormStartPosition.CenterScreen : FormStartPosition.CenterParent;
-            ClientSize = new Size(560, 728);
+            ClientSize = new Size(560, 750);
             ShowInTaskbar = firstRun;
 
             var head = new GradientPanel { Dock = DockStyle.Top, Height = 58, Style = GradientPanel.GradientStyle.Header };
@@ -101,6 +101,21 @@ namespace BenteOffice.Mail.UI
             y += 40;
 
             _test.Location = new Point(16, y);
+            var diag = new Button { Text = "&Diagnose...", Width = 160, Height = 24, Location = new Point(16, y + 28) };
+            Controls.Add(diag);
+            diag.Click += async (s, e) =>
+            {
+                if (!Collect()) return;
+                diag.Enabled = false;
+                try
+                {
+                    var acc = Account;
+                    var report = await Ui.RunAsync(this, () => ConnectionDiagnostics.Run(acc));
+                    ConnectionDiagnostics.Show(this, report);
+                }
+                catch (Exception ex) { Ui.Error(this, "Die Diagnose ist fehlgeschlagen.", ex); }
+                finally { diag.Enabled = true; }
+            };
             _status.Location = new Point(190, y - 2);
             _status.Size = new Size(350, 36);
             Controls.Add(_test);

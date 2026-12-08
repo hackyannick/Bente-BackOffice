@@ -213,6 +213,16 @@ namespace BenteOffice.Mail.UI
                 Item("&Abwesenheits-Assistent...", "outofoffice", Keys.None, (s, e) => { using (var d = new OutOfOfficeDialog(_ctx)) d.ShowDialog(this); }),
                 Sep(),
                 Item("&Webbrowser...", "browser", Keys.None, (s, e) => OpenBrowser()),
+                Item("&Verbindungsdiagnose...", "options", Keys.None, async (s, e) =>
+                {
+                    try
+                    {
+                        var acc = _ctx.Account;
+                        var report = await Ui.RunAsync(this, () => ConnectionDiagnostics.Run(acc));
+                        ConnectionDiagnostics.Show(this, report);
+                    }
+                    catch (Exception ex) { Ui.Error(this, "Die Diagnose ist fehlgeschlagen.", ex); }
+                }),
                 Item("Am Webportal &anmelden...", "user", Keys.None, (s, e) =>
                 {
                     if (!_ctx.Account.PreAuthEnabled) { Ui.Info(this, "Die Vorab-Anmeldung am Webportal ist nicht aktiviert.\n\nSie können sie unter Extras → E-Mail-Konten einschalten."); return; }
@@ -376,7 +386,7 @@ namespace BenteOffice.Mail.UI
                 }
                 var r = MessageBox.Show(this,
                     "Die Verbindung zum Exchange-Server konnte nicht hergestellt werden.\n\n" + Flatten(ex) +
-                    "\n\nMöchten Sie die Kontoeinstellungen überprüfen?\n(Ja = Einstellungen, Nein = erneut versuchen, Abbrechen = offline bleiben)",
+                    "\n\nMöchten Sie die Kontoeinstellungen überprüfen?\n(Ja = Einstellungen, Nein = erneut versuchen, Abbrechen = offline bleiben)\n\nTipp: Extras → Verbindungsdiagnose zeigt, wo die Anmeldung scheitert.",
                     "Bente Mail", MessageBoxButtons.YesNoCancel, MessageBoxIcon.Warning);
                 if (r == DialogResult.Yes) EditAccount();
                 else if (r == DialogResult.No) await Connect();
