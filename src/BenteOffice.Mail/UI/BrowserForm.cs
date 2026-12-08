@@ -114,8 +114,118 @@ namespace BenteOffice.Mail.UI
         // WebView2 initialisieren
         // ------------------------------------------------------------------
 
-        // Die WebView2-Bibliothek sucht WebView2Loader.dll selbst im passenden Unterordner
-        // runtimes\win-x64|x86|arm64\native – daher wird hier bewusst kein Pfad vorgegeben.
+        // ------------------------------------------------------------------
+        // WebView2Loader.dll selbst laden
+        // ------------------------------------------------------------------
+        // Schlägt das interne Laden der WebView2-Bibliothek fehl, greift Windows auf irgendeine
+        // WebView2Loader.dll im Suchpfad zurück (z. B. eine 32-Bit-Datei eines anderen Programms)
+        // -> BadImageFormatException. Deshalb wird die passende Datei vorab mit vollem Pfad geladen.
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode, SetLastError = true)]
+        private static extern IntPtr LoadLibraryEx(string path, IntPtr file, uint flags);
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern IntPtr GetModuleHandle(string name);
+
+        [System.Runtime.InteropServices.DllImport("kernel32.dll", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
+        private static extern uint GetModuleFileName(IntPtr module, System.Text.StringBuilder name, int size);
+
+        private const uint LOAD_WITH_ALTERED_SEARCH_PATH = 0x00000008;
+        private static bool _loaderPrepared;
+        private static string _loaderInfo = "";
+
+        private static string ProcessArch
+        {
+            get
+            {
+                try
+                {
+                    switch (System.Runtime.InteropServices.RuntimeInformation.ProcessArchitecture)
+                    {
+                        case System.Runtime.InteropServices.Architecture.X86: return "x86";
+                        case System.Runtime.InteropServices.Architecture.Arm64: return "arm64";
+                        default: return Environment.Is64BitProcess ? "x64" : "x86";
+                    }
+                }
+                catch { return Environment.Is64BitProcess ? "x64" : "x86"; }
+            }
+        }
+
+        /// <summary>Prozessorarchitektur einer DLL laut PE-Kopf.</summary>
+        private static string DllMachine(string path)
+        {
+            try
+            {
+                using (var fs = File.OpenRead(path))
+                using (var br = new BinaryReader(fs))
+                {
+                    fs.Seek(0x3C, SeekOrigin.Begin);
+                    var pe = br.ReadInt32();
+                    fs.Seek(pe + 4, SeekOrigin.Begin);
+                    var m = br.ReadUInt16();
+                    return m == 0x14C ? "x86" : m == 0x8664 ? "x64" : m == 0xAA64 ? "arm64" : "0x" + m.ToString("X");
+                }
+            }
+            catch (Exception ex) { return "nicht lesbar (" + ex.Message + ")"; }
+        }
+
+        private static void PrepareLoader()
+        {
+            if (_loaderPrepared) return;
+            _loaderPrepared = true;
+            var arch = ProcessArch;
+            var baseDir = AppDomain.CurrentDomain.BaseDirectory;
+            var dir = Path.Combine(baseDir, "runtimes", "win-" + arch, "native");
+            var path = Path.Combine(dir, "WebView2Loader.dll");
+            var info = new List<string> { "Prozess " + arch };
+
+            // Falsche Dateien im Suchpfad protokollieren (häufigste Ursache für BadImageFormatException)
+            try
+            {
+                var dirs = new List<string> { baseDir, Environment.SystemDirectory, Environment.CurrentDirectory };
+                dirs.AddRange((Environment.GetEnvironmentVariable("PATH") ?? "").Split(';'));
+                foreach (var d in dirs.Where(x => !string.IsNullOrWhiteSpace(x)).Distinct(StringComparer.OrdinalIgnoreCase))
+                {
+                    string f;
+                    try { f = Path.Combine(d.Trim().Trim('"'), "WebView2Loader.dll"); } catch { continue; }
+                    if (File.Exists(f)) info.Add("im Suchpfad: " + f + " (" + DllMachine(f) + ")");
+                }
+            }
+            catch { }
+
+            if (!File.Exists(path))
+            {
+                info.Add("FEHLT: " + path);
+            }
+            else
+            {
+                info.Add("Loader " + path + " (" + DllMachine(path) + ")");
+                var h = LoadLibraryEx(path, IntPtr.Zero, LOAD_WITH_ALTERED_SEARCH_PATH);
+                if (h == IntPtr.Zero)
+                {
+                    int err = System.Runtime.InteropServices.Marshal.GetLastWin32Error();
+                    info.Add("LoadLibrary fehlgeschlagen: Fehler " + err + " – " + new System.ComponentModel.Win32Exception(err).Message);
+                }
+                else
+                {
+                    info.Add("geladen");
+                    try { CoreWebView2Environment.SetLoaderDllFolderPath(dir); } catch (Exception ex) { info.Add("SetLoaderDllFolderPath: " + ex.Message); }
+                }
+            }
+            try
+            {
+                var mod = GetModuleHandle("WebView2Loader.dll");
+                if (mod != IntPtr.Zero)
+                {
+                    var sb = new System.Text.StringBuilder(1024);
+                    GetModuleFileName(mod, sb, sb.Capacity);
+                    info.Add("aktives Modul: " + sb);
+                }
+            }
+            catch { }
+            _loaderInfo = string.Join("; ", info);
+            Log("WebView2Loader: " + _loaderInfo);
+        }
 
         private static string LogPath { get { return Path.Combine(AppPaths.DataDirectory, "webview2.log"); } }
 
@@ -136,7 +246,9 @@ namespace BenteOffice.Mail.UI
             var parts = new List<string>();
             for (var e = ex; e != null; e = e.InnerException)
                 parts.Add(e.GetType().Name + " (0x" + e.HResult.ToString("X8") + "): " + e.Message);
-            return string.Join(" -> ", parts);
+            var top = ex.StackTrace ?? "";
+            var firstFrame = top.Split('\n').FirstOrDefault(l => l.Trim().Length > 0);
+            return string.Join(" -> ", parts) + (firstFrame != null ? " [" + firstFrame.Trim() + "]" : "");
         }
 
         private static string Environment64Info
@@ -154,6 +266,7 @@ namespace BenteOffice.Mail.UI
         {
             if (_environment == null || _environment.IsFaulted || _environment.IsCanceled)
             {
+                PrepareLoader();
                 var folder = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "BenteOffice", "WebView2");
                 Directory.CreateDirectory(folder);
                 Log("Browser-Umgebung wird erstellt. " + Environment64Info + ", Profil " + folder);
@@ -201,6 +314,7 @@ namespace BenteOffice.Mail.UI
             version = null;
             _lastError = null;
             var regVersion = RegistryRuntimeVersion();
+            PrepareLoader();
             try
             {
                 version = CoreWebView2Environment.GetAvailableBrowserVersionString();
@@ -244,6 +358,7 @@ namespace BenteOffice.Mail.UI
             MessageBox.Show(owner,
                 "Der integrierte Browser konnte nicht gestartet werden.\n\n" + Describe(ex) +
                 "\n\nInstallierte WebView2-Version laut Registrierung: " + (RegistryRuntimeVersion() ?? "keine") +
+                "\n\nLoader: " + _loaderInfo +
                 "\n\nProtokoll: " + LogPath,
                 "Bente Browser", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
